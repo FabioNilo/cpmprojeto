@@ -149,14 +149,19 @@ export function modeloTermoCiencia(d: DadosTermoCiencia): DocumentoSpec {
     campos: [
       { rotulo: "Aluno", valor: d.aluno },
       { rotulo: "Matrícula", valor: d.matricula ?? "-" },
-      { rotulo: "Objeto da ciência", valor: d.sobre },
+      {
+        rotulo: "Objeto da ciência",
+        valor: d.sobre === "DECISAO" ? "Resultado" : "Comunicação",
+      },
       { rotulo: "Meio", valor: d.meio },
       { rotulo: "Data e hora", valor: new Date(d.dataCiencia).toLocaleString("pt-BR") },
       { rotulo: "Registrada por", valor: d.confirmadaPor },
     ],
     paragrafos: [
       `Declaro, para os devidos fins, ter tomado ciência formal do teor ${
-        d.sobre === "DECISAO" ? "da decisão disciplinar" : "da comunicação disciplinar"
+        d.sobre === "DECISAO"
+          ? "do resultado (solução/decisão) da comunicação disciplinar"
+          : "da comunicação disciplinar"
       } acima identificada, ficando cientificado(a) dos prazos e providências aplicáveis, inclusive do direito de manifestação e, quando cabível, de reconsideração no prazo regulamentar.`,
       d.observacao ? `Observação: ${d.observacao}` : "",
     ].filter(Boolean),

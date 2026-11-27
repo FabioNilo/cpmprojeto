@@ -20,6 +20,8 @@ import { TipoElogioForm } from "@/modules/disciplina/components/tipo-elogio-form
 import { ToggleCatalogoForm } from "@/modules/disciplina/components/toggle-catalogo-form";
 import { TransgressaoForm } from "@/modules/disciplina/components/transgressao-form";
 import { listCatalogosDisciplinares } from "@/modules/disciplina/queries/list-catalogos";
+import { prisma } from "@/db/prisma";
+import { ModeloWhatsappForm } from "@/modules/notificacoes/components/modelo-whatsapp-form";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 
@@ -34,7 +36,13 @@ export default async function CatalogosDisciplinaresPage() {
   const canManage = context.permissoes.includes(
     PERMISSIONS.DISCIPLINA_CATALOGOS_MANAGE,
   );
-  const catalogos = await listCatalogosDisciplinares();
+  const [catalogos, colegio] = await Promise.all([
+    listCatalogosDisciplinares(),
+    prisma.colegio.findUnique({
+      where: { id: context.colegioId },
+      select: { nome: true, modeloWhatsapp: true },
+    }),
+  ]);
 
   const statusCol = <T extends { ativo: boolean }>(): Column<T> => ({
     header: "Status",
@@ -203,6 +211,17 @@ export default async function CatalogosDisciplinaresPage() {
       eyebrow="Disciplina"
       title="Catálogos disciplinares"
     >
+      <FormSection
+        description="Texto enviado ao responsável pelo botão Enviar resumo por WhatsApp de cada processo. Vale só para o colégio ativo."
+        title="Mensagem do WhatsApp"
+      >
+        <ModeloWhatsappForm
+          colegioNome={colegio?.nome ?? context.colegioNome}
+          modeloAtual={colegio?.modeloWhatsapp ?? null}
+          podeEditar={canManage}
+        />
+      </FormSection>
+
       <FormSection
         description="Faltas passíveis de enquadramento. A natureza (leve/média/grave/eliminatória) orienta competência e prazos."
         title="Transgressões"

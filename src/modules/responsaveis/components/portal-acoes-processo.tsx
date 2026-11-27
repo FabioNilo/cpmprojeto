@@ -17,12 +17,14 @@ type Props = {
   ocorrenciaAlunoId: string;
   podeManifestar: boolean;
   podeConfirmarCiencia: boolean;
+  podeConfirmarCienciaResultado: boolean;
   sancaoRecursoId: string | null;
 };
 
+// DEFESA primeiro: e a "defesa do discente" escrita pelo responsavel.
 const TIPOS = [
+  { value: "DEFESA", label: "Defesa do discente" },
   { value: "JUSTIFICACAO", label: "Justificação" },
-  { value: "DEFESA", label: "Defesa" },
   { value: "ESCLARECIMENTO", label: "Esclarecimento" },
   { value: "COMPLEMENTACAO", label: "Complementação" },
 ];
@@ -31,6 +33,7 @@ export function PortalAcoesProcesso({
   ocorrenciaAlunoId,
   podeManifestar,
   podeConfirmarCiencia,
+  podeConfirmarCienciaResultado,
   sancaoRecursoId,
 }: Props) {
   const [manifState, manifAction] = useActionState(
@@ -41,12 +44,21 @@ export function PortalAcoesProcesso({
     confirmarCienciaAction,
     idleActionState,
   );
+  const [resultadoState, resultadoAction] = useActionState(
+    confirmarCienciaAction,
+    idleActionState,
+  );
   const [recursoState, recursoAction] = useActionState(
     solicitarReconsideracaoAction,
     idleActionState,
   );
 
-  if (!podeManifestar && !podeConfirmarCiencia && !sancaoRecursoId) {
+  if (
+    !podeManifestar &&
+    !podeConfirmarCiencia &&
+    !podeConfirmarCienciaResultado &&
+    !sancaoRecursoId
+  ) {
     return null;
   }
 
@@ -55,7 +67,7 @@ export function PortalAcoesProcesso({
       {podeManifestar ? (
         <details className="rounded-lg border border-slate-200 bg-white p-4">
           <summary className="cursor-pointer text-sm font-semibold text-navy-900">
-            Apresentar manifestação / justificativa
+            Apresentar defesa do discente / justificativa
           </summary>
           <form action={manifAction} className="mt-3 space-y-3">
             <input
@@ -67,7 +79,7 @@ export function PortalAcoesProcesso({
             <TextAreaField
               label="Texto"
               name="texto"
-              placeholder="Descreva sua justificativa ou defesa. Uma vez enviada, não pode ser alterada; para complementar, envie um novo registro."
+              placeholder="Explique a versão do aluno e os motivos. Uma vez enviada, não pode ser alterada."
               required
               rows={5}
             />
@@ -105,6 +117,35 @@ export function PortalAcoesProcesso({
               Confirmar ciência
             </SubmitButton>
             <ActionFeedback state={cienciaState} />
+          </div>
+        </form>
+      ) : null}
+
+      {podeConfirmarCienciaResultado ? (
+        <form
+          action={resultadoAction}
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4"
+        >
+          <input
+            name="ocorrenciaAlunoId"
+            type="hidden"
+            value={ocorrenciaAlunoId}
+          />
+          <input name="sobre" type="hidden" value="DECISAO" />
+          <input name="meio" type="hidden" value="PORTAL" />
+          <p className="mb-2 text-sm text-slate-700">
+            Confirmo que fui informado(a) do resultado desta comunicação.
+          </p>
+          <TextAreaField
+            label="Observação (opcional)"
+            name="observacao"
+            rows={2}
+          />
+          <div className="mt-2 space-y-2">
+            <SubmitButton pendingLabel="Registrando...">
+              Confirmo que fui informado(a)
+            </SubmitButton>
+            <ActionFeedback state={resultadoState} />
           </div>
         </form>
       ) : null}

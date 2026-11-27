@@ -23,12 +23,13 @@ function SubmitButton() {
   );
 }
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [state, formAction] = useActionState(loginAction, initialState);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <form action={formAction} className="space-y-5">
+      {next ? <input name="next" type="hidden" value={next} /> : null}
       <div>
         <label
           className="mb-2 block text-sm font-medium text-slate-700"

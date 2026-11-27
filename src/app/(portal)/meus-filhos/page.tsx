@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AvisosDoResponsavel } from "@/modules/ausencias/components/avisos-do-responsavel";
+import { listAvisosDoResponsavel } from "@/modules/ausencias/queries/ausencias";
 import { listNotificacoesResponsavel } from "@/modules/notificacoes/queries/list-notificacoes-responsavel";
+import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { marcarNotificacoesComoLidas } from "@/modules/notificacoes/services/marcar-notificacoes-lidas";
 import { listFilhosComProcessos } from "@/modules/responsaveis/queries/portal";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
@@ -27,15 +30,21 @@ const SITUACAO_LABEL: Record<string, string> = {
   ARQUIVADO: "Arquivado",
 };
 
-export default async function MeusFilhosPage() {
+export default async function MeusFilhosPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const context = await getTenantContext();
+  const { ausencia } = await searchParams;
   if (context.onboardingPendente) {
     redirect("/primeiro-acesso");
   }
 
-  const [filhos, notificacoes] = await Promise.all([
+  const [filhos, notificacoes, avisos] = await Promise.all([
     listFilhosComProcessos(context.usuarioId, context.colegioId),
     listNotificacoesResponsavel(context.usuarioId),
+    listAvisosDoResponsavel(context.usuarioId, context.colegioId),
   ]);
 
   // Marca tudo como lido ao abrir esta tela (decisao: lote unico, nao por
@@ -52,6 +61,12 @@ export default async function MeusFilhosPage() {
           ciência.
         </p>
       </div>
+
+      {ausencia === "enviada" ? (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          Aviso enviado à escola. A resposta aparece aqui embaixo, em Faltas e atrasos.
+        </p>
+      ) : null}
 
       {notificacoes.length > 0 ? (
         <section className="space-y-2">
@@ -99,6 +114,11 @@ export default async function MeusFilhosPage() {
         </section>
       ) : null}
 
+      <AvisosDoResponsavel
+        avisos={avisos}
+        podeInformar={context.permissoes.includes(PERMISSIONS.AUSENCIAS_INFORMAR)}
+      />
+
       {filhos.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
           Nenhum aluno vinculado ao seu acesso. Fale com a secretaria do colégio.
@@ -132,7 +152,12 @@ export default async function MeusFilhosPage() {
                       "AGUARDANDO_MANIFESTACAO",
                       "AGUARDANDO_CIENCIA",
                     ].includes(p.ocorrencia.status);
-                  const pendenteCiencia = p._count.ciencias === 0;
+                  const pendenteCiencia = !p.ciencias.some(
+                    (c) => c.sobre === "OCORRENCIA",
+                  );
+                  const pendenteResultado =
+                    p.solucao !== null &&
+                    !p.ciencias.some((c) => c.sobre === "DECISAO");
                   return (
                     <li key={p.id}>
                       <Link
@@ -154,13 +179,17 @@ export default async function MeusFilhosPage() {
                         <p className="mt-1 line-clamp-2 text-sm text-slate-700">
                           {p.ocorrencia.descricao}
                         </p>
-                        {pendenteManifestar || pendenteCiencia ? (
+                        {pendenteManifestar || pendenteCiencia || pendenteResultado ? (
                           <p className="mt-2 text-xs font-semibold text-red-700">
-                            {pendenteManifestar
-                              ? "Pode apresentar manifestação"
-                              : ""}
-                            {pendenteManifestar && pendenteCiencia ? " · " : ""}
-                            {pendenteCiencia ? "Confirmar ciência" : ""}
+                            {[
+                              pendenteManifestar ? "Pode apresentar defesa" : null,
+                              pendenteCiencia ? "Confirmar ciência" : null,
+                              pendenteResultado
+                                ? "Confirmar ciência do resultado"
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         ) : null}
                       </Link>
@@ -172,6 +201,7 @@ export default async function MeusFilhosPage() {
           </section>
         ))
       )}
+
     </div>
   );
 }

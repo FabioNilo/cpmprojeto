@@ -1,9 +1,9 @@
 generator client {
-  provider      = "prisma-client-js"
+  provider        = "prisma-client-js"
   // "native" cobre o Windows local; o alvo musl cobre o container Alpine de
   // producao (Dockerfile). "prisma generate" roda dentro do container durante
   // o build, entao o alvo correto e sempre incluido.
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
   // "relationJoins": cada findX com include vira UMA consulta SQL (JOIN/LATERAL)
   // em vez de uma consulta por relacao. Com o banco longe do app, cada ida ao
   // banco custa ~180 ms; sessao + permissoes caiam de 10 consultas para 2.
@@ -16,12 +16,15 @@ datasource db {
 }
 
 model Colegio {
-  id        String   @id @default(uuid()) @db.Uuid
-  nome      String
-  codigo    String   @unique
-  ativo     Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(uuid()) @db.Uuid
+  nome           String
+  codigo         String   @unique
+  ativo          Boolean  @default(true)
+  // Modelo da mensagem de WhatsApp enviada ao responsavel (campos {aluno},
+  // {numero}... ver whatsapp-rules.ts). Nulo = modelo padrao do sistema.
+  modeloWhatsapp String?  @map("modelo_whatsapp")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   usuarios                     UsuarioColegio[]
   auditorias                   Auditoria[]
@@ -41,6 +44,8 @@ model Colegio {
   sequenciasNumeracao          SequenciaNumeracao[]
   solicitacoesSenhaResponsavel SolicitacaoSenhaResponsavel[]
   notificacoesResponsavel      NotificacaoResponsavel[]
+  enviosWhatsapp               EnvioWhatsapp[]
+  avisosAusencia               AvisoAusencia[]
 
   @@map("colegios")
 }
@@ -76,6 +81,7 @@ model Usuario {
   manifestacoesRegistradas       Manifestacao[]                @relation("ManifestacoesRegistradas")
   cienciasConfirmadas            Ciencia[]                     @relation("CienciasConfirmadas")
   processosAvaliados             OcorrenciaAluno[]             @relation("ProcessosAvaliados")
+  solucoesRegistradas            OcorrenciaAluno[]             @relation("SolucoesRegistradas")
   enquadramentosRegistrados      EnquadramentoDisciplinar[]    @relation("EnquadramentosRegistrados")
   enquadramentosRevogados        EnquadramentoDisciplinar[]    @relation("EnquadramentosRevogados")
   decisoesTomadas                Decisao[]                     @relation("DecisoesTomadas")
@@ -94,6 +100,9 @@ model Usuario {
   fichasGeradas                  FichaDisciplinar[]            @relation("FichasGeradas")
   anexosEnviados                 Anexo[]                       @relation("AnexosEnviados")
   notificacoesResponsavelCriadas NotificacaoResponsavel[]      @relation("NotificacoesResponsavelCriadas")
+  enviosWhatsapp                 EnvioWhatsapp[]               @relation("EnviosWhatsapp")
+
+  ausenciasAnalisadas AvisoAusencia[] @relation("AusenciasAnalisadas")
 
   @@map("usuarios")
 }
@@ -245,9 +254,11 @@ model Responsavel {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  usuario      Usuario                  @relation(fields: [usuarioId], references: [id])
-  alunos       AlunoResponsavel[]
-  notificacoes NotificacaoResponsavel[]
+  usuario        Usuario                  @relation(fields: [usuarioId], references: [id])
+  alunos         AlunoResponsavel[]
+  notificacoes   NotificacaoResponsavel[]
+  enviosWhatsapp EnvioWhatsapp[]
+  avisosAusencia AvisoAusencia[]
 
   @@map("responsaveis")
 }
@@ -294,6 +305,8 @@ model Aluno {
   movimentosPontuacao MovimentoPontuacao[]
   elogios             Elogio[]
   fichasDisciplinares FichaDisciplinar[]
+
+  avisosAusencia AvisoAusencia[]
 
   @@index([ativo])
   @@map("alunos")
@@ -606,35 +619,43 @@ model Ocorrencia {
 }
 
 model OcorrenciaAluno {
-  id                   String              @id @default(uuid()) @db.Uuid
-  ocorrenciaId         String              @map("ocorrencia_id") @db.Uuid
-  alunoId              String              @map("aluno_id") @db.Uuid
-  ordem                Int
-  numeroProcesso       String?             @map("numero_processo")
-  numeroSequencial     Int?                @map("numero_sequencial")
-  anoNumeracao         Int?                @map("ano_numeracao")
-  status               StatusProcessoAluno @default(PENDENTE)
-  resumo               String?
-  manifestacaoAcolhida Boolean?            @map("manifestacao_acolhida")
-  parecerManifestacao  String?             @map("parecer_manifestacao")
-  avaliadoPorId        String?             @map("avaliado_por_id") @db.Uuid
-  avaliadoEm           DateTime?           @map("avaliado_em")
-  createdAt            DateTime            @default(now()) @map("created_at")
-  updatedAt            DateTime            @updatedAt @map("updated_at")
+  id                     String              @id @default(uuid()) @db.Uuid
+  ocorrenciaId           String              @map("ocorrencia_id") @db.Uuid
+  alunoId                String              @map("aluno_id") @db.Uuid
+  ordem                  Int
+  numeroProcesso         String?             @map("numero_processo")
+  numeroSequencial       Int?                @map("numero_sequencial")
+  anoNumeracao           Int?                @map("ano_numeracao")
+  status                 StatusProcessoAluno @default(PENDENTE)
+  resumo                 String?
+  manifestacaoAcolhida   Boolean?            @map("manifestacao_acolhida")
+  parecerManifestacao    String?             @map("parecer_manifestacao")
+  avaliadoPorId          String?             @map("avaliado_por_id") @db.Uuid
+  avaliadoEm             DateTime?           @map("avaliado_em")
+  // Solucao dada pelo Corpo de Alunos (texto livre, com ou sem decisao
+  // formal). Editavel: cada edicao grava o texto anterior na auditoria
+  // (REGISTRO_SOLUCAO). E o "resultado" de que o responsavel da ciencia.
+  solucao                String?             @map("solucao")
+  solucaoRegistradaPorId String?             @map("solucao_registrada_por_id") @db.Uuid
+  solucaoRegistradaEm    DateTime?           @map("solucao_registrada_em")
+  createdAt              DateTime            @default(now()) @map("created_at")
+  updatedAt              DateTime            @updatedAt @map("updated_at")
 
-  ocorrencia      Ocorrencia                 @relation(fields: [ocorrenciaId], references: [id])
-  aluno           Aluno                      @relation(fields: [alunoId], references: [id])
-  avaliadoPor     Usuario?                   @relation("ProcessosAvaliados", fields: [avaliadoPorId], references: [id])
-  manifestacoes   Manifestacao[]
-  ciencias        Ciencia[]
-  enquadramentos  EnquadramentoDisciplinar[]
-  decisoes        Decisao[]
-  sancoes         Sancao[]
-  reconsideracoes Reconsideracao[]
-  afastamentos    AfastamentoCautelar[]
-  conselhos       ConselhoDisciplinar[]
-  anexos          Anexo[]
-  notificacoes    NotificacaoResponsavel[]
+  ocorrencia           Ocorrencia                 @relation(fields: [ocorrenciaId], references: [id])
+  aluno                Aluno                      @relation(fields: [alunoId], references: [id])
+  avaliadoPor          Usuario?                   @relation("ProcessosAvaliados", fields: [avaliadoPorId], references: [id])
+  solucaoRegistradaPor Usuario?                   @relation("SolucoesRegistradas", fields: [solucaoRegistradaPorId], references: [id])
+  manifestacoes        Manifestacao[]
+  ciencias             Ciencia[]
+  enquadramentos       EnquadramentoDisciplinar[]
+  decisoes             Decisao[]
+  sancoes              Sancao[]
+  reconsideracoes      Reconsideracao[]
+  afastamentos         AfastamentoCautelar[]
+  conselhos            ConselhoDisciplinar[]
+  anexos               Anexo[]
+  notificacoes         NotificacaoResponsavel[]
+  enviosWhatsapp       EnvioWhatsapp[]
 
   @@unique([ocorrenciaId, alunoId])
   @@unique([ocorrenciaId, ordem])
@@ -654,6 +675,10 @@ enum TipoManifestacao {
   COMPLEMENTACAO
 }
 
+// OCORRENCIA = ciencia da comunicacao. DECISAO = "ciencia do resultado"
+// (aquiescencia): o responsavel confirma que foi informado da solucao do Corpo
+// de Alunos e/ou da decisao. O nome DECISAO ficou do desenho original; nas
+// telas aparece como "Resultado".
 enum AlvoCiencia {
   OCORRENCIA
   DECISAO
@@ -664,6 +689,7 @@ enum MeioCiencia {
   PRESENCIAL
   TELEFONE
   RECUSA
+  WHATSAPP
 }
 
 model Manifestacao {
@@ -1084,6 +1110,7 @@ model FichaDisciplinar {
 // ---------------------------------------------------------------------------
 
 enum CategoriaAnexo {
+  AUSENCIA
   COMUNICACAO
   MANIFESTACAO
   DECISAO
@@ -1106,6 +1133,7 @@ model Anexo {
   ocorrenciaId      String?        @map("ocorrencia_id") @db.Uuid
   ocorrenciaAlunoId String?        @map("ocorrencia_aluno_id") @db.Uuid
   manifestacaoId    String?        @map("manifestacao_id") @db.Uuid
+  avisoAusenciaId   String?        @map("aviso_ausencia_id") @db.Uuid
   categoria         CategoriaAnexo @default(OUTRO)
   origem            OrigemAnexo    @default(UPLOAD)
   nomeArquivo       String         @map("nome_arquivo")
@@ -1121,11 +1149,13 @@ model Anexo {
   ocorrencia      Ocorrencia?      @relation(fields: [ocorrenciaId], references: [id])
   ocorrenciaAluno OcorrenciaAluno? @relation(fields: [ocorrenciaAlunoId], references: [id])
   manifestacao    Manifestacao?    @relation(fields: [manifestacaoId], references: [id])
+  avisoAusencia   AvisoAusencia?   @relation(fields: [avisoAusenciaId], references: [id])
   enviadoPor      Usuario          @relation("AnexosEnviados", fields: [enviadoPorId], references: [id])
 
   @@index([colegioId, createdAt])
   @@index([ocorrenciaId])
   @@index([ocorrenciaAlunoId])
+  @@index([avisoAusenciaId])
   @@map("anexos")
 }
 
@@ -1159,6 +1189,7 @@ model SequenciaNumeracao {
 enum TipoNotificacaoResponsavel {
   COMUNICACAO_DISCIPLINAR
   AVISO_ESCOLA
+  RESPOSTA_AUSENCIA
 }
 
 model NotificacaoResponsavel {
@@ -1181,4 +1212,79 @@ model NotificacaoResponsavel {
   @@index([responsavelId, lidoEm])
   @@index([colegioId, criadoEm])
   @@map("notificacoes_responsavel")
+}
+
+// ---------------------------------------------------------------------------
+// Resumo da comunicacao enviado ao responsavel por WhatsApp (link wa.me).
+// Registra que o link foi ABERTO por quem enviou, com o texto final e o
+// telefone usado - a entrega depende de a pessoa apertar "enviar" no
+// WhatsApp. So acrescenta registros, nunca apaga.
+// ---------------------------------------------------------------------------
+
+model EnvioWhatsapp {
+  id                String   @id @default(uuid()) @db.Uuid
+  colegioId         String   @map("colegio_id") @db.Uuid
+  ocorrenciaAlunoId String   @map("ocorrencia_aluno_id") @db.Uuid
+  responsavelId     String   @map("responsavel_id") @db.Uuid
+  telefone          String
+  mensagem          String
+  enviadoPorId      String   @map("enviado_por_id") @db.Uuid
+  criadoEm          DateTime @default(now()) @map("criado_em")
+
+  colegio         Colegio         @relation(fields: [colegioId], references: [id])
+  ocorrenciaAluno OcorrenciaAluno @relation(fields: [ocorrenciaAlunoId], references: [id])
+  responsavel     Responsavel     @relation(fields: [responsavelId], references: [id])
+  enviadoPor      Usuario         @relation("EnviosWhatsapp", fields: [enviadoPorId], references: [id])
+
+  @@index([ocorrenciaAlunoId, criadoEm])
+  @@index([colegioId, criadoEm])
+  @@map("envios_whatsapp")
+}
+
+// ---------------------------------------------------------------------------
+// Faltas e atrasos informados pelo responsavel no portal (com motivo e
+// atestados/relatorios anexos). A escola analisa: ACEITA ou NAO_ACEITA, com
+// parecer, e o responsavel e notificado. Nao gera comunicacao disciplinar nem
+// mexe em pontuacao. O texto do responsavel nao muda depois de enviado.
+// ---------------------------------------------------------------------------
+
+enum TipoAusencia {
+  FALTA
+  ATRASO
+}
+
+enum StatusAusencia {
+  PENDENTE
+  ACEITA
+  NAO_ACEITA
+}
+
+model AvisoAusencia {
+  id             String         @id @default(uuid()) @db.Uuid
+  colegioId      String         @map("colegio_id") @db.Uuid
+  alunoId        String         @map("aluno_id") @db.Uuid
+  responsavelId  String         @map("responsavel_id") @db.Uuid
+  tipo           TipoAusencia
+  dataInicio     DateTime       @map("data_inicio") @db.Date
+  // So na falta de varios dias; nulo = um dia so.
+  dataFim        DateTime?      @map("data_fim") @db.Date
+  // So no atraso (HH:MM).
+  horaChegada    String?        @map("hora_chegada")
+  motivo         String
+  status         StatusAusencia @default(PENDENTE)
+  parecer        String?
+  analisadoPorId String?        @map("analisado_por_id") @db.Uuid
+  analisadoEm    DateTime?      @map("analisado_em")
+  criadoEm       DateTime       @default(now()) @map("criado_em")
+
+  colegio      Colegio     @relation(fields: [colegioId], references: [id])
+  aluno        Aluno       @relation(fields: [alunoId], references: [id])
+  responsavel  Responsavel @relation(fields: [responsavelId], references: [id])
+  analisadoPor Usuario?    @relation("AusenciasAnalisadas", fields: [analisadoPorId], references: [id])
+  anexos       Anexo[]
+
+  @@index([colegioId, status, criadoEm])
+  @@index([alunoId, dataInicio])
+  @@index([responsavelId, criadoEm])
+  @@map("avisos_ausencia")
 }

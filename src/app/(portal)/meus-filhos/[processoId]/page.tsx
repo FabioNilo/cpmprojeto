@@ -6,6 +6,10 @@ import {
   podeManifestar,
 } from "@/modules/disciplina/services/manifestacao-rules";
 import { dentroDoPrazoReconsideracao } from "@/modules/disciplina/services/reconsideracao-rules";
+import {
+  podeConfirmarCienciaResultado,
+  rotuloCiencia,
+} from "@/modules/disciplina/services/solucao-rules";
 import { PortalAcoesProcesso } from "@/modules/responsaveis/components/portal-acoes-processo";
 import { getProcessoDoFilho } from "@/modules/responsaveis/queries/portal";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
@@ -67,6 +71,12 @@ export default async function ProcessoDoFilhoPage({
   const podeCiencia =
     !jaTemCienciaOcorrencia &&
     podeConfirmarCiencia(p.ocorrencia.status, false);
+  const podeCienciaResultado = podeConfirmarCienciaResultado({
+    statusOcorrencia: p.ocorrencia.status,
+    temSolucao: p.solucao !== null,
+    temDecisaoVigente: decisao !== null,
+    jaTemCienciaResultado: p.ciencias.some((c) => c.sobre === "DECISAO"),
+  });
 
   const sancaoRecursoId =
     sancaoVigente &&
@@ -112,11 +122,11 @@ export default async function ProcessoDoFilhoPage({
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-slate-900">
-          Manifestações ({p.manifestacoes.length})
+          Defesa do discente ({p.manifestacoes.length})
         </h2>
         {p.manifestacoes.length === 0 ? (
           <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">
-            Nenhuma manifestação registrada.
+            Nenhuma defesa registrada.
           </p>
         ) : (
           <ul className="space-y-2">
@@ -157,11 +167,27 @@ export default async function ProcessoDoFilhoPage({
               key={c.id}
               className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700"
             >
-              {c.sobre} · {c.meio} · {dataHora(c.createdAt)}
+              {rotuloCiencia(c.sobre)} · {c.meio} · {dataHora(c.createdAt)}
             </p>
           ))
         )}
       </section>
+
+      {p.solucao ? (
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Solução do Corpo de Alunos
+          </h2>
+          <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">
+            {p.solucao}
+          </p>
+          {p.solucaoRegistradaEm ? (
+            <p className="mt-1 text-xs text-slate-500">
+              {dataHora(p.solucaoRegistradaEm)}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {decisao ? (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
@@ -203,6 +229,7 @@ export default async function ProcessoDoFilhoPage({
       <PortalAcoesProcesso
         ocorrenciaAlunoId={p.id}
         podeConfirmarCiencia={podeCiencia}
+        podeConfirmarCienciaResultado={podeCienciaResultado}
         podeManifestar={podeManif}
         sancaoRecursoId={sancaoRecursoId}
       />

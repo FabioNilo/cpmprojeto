@@ -35,6 +35,31 @@ function senhaInicial(usuario: string, senhaDeExemplo: string): string {
 
 const permissionDefinitions = [
   {
+    codigo: PERMISSIONS.AUSENCIAS_ANALISAR,
+    nome: "Analisar faltas e atrasos",
+    descricao: "Marca o aviso de falta/atraso como aceito ou nao aceito, com parecer.",
+  },
+  {
+    codigo: PERMISSIONS.AUSENCIAS_READ,
+    nome: "Ver faltas e atrasos informados",
+    descricao: "Lista os avisos de falta/atraso enviados pelos responsaveis.",
+  },
+  {
+    codigo: PERMISSIONS.AUSENCIAS_INFORMAR,
+    nome: "Informar faltas e atrasos",
+    descricao: "Responsavel informa falta ou atraso do aluno no portal, com motivo e anexos.",
+  },
+  {
+    codigo: PERMISSIONS.WHATSAPP_ENVIAR,
+    nome: "Enviar resumo por WhatsApp",
+    descricao: "Abre o WhatsApp com o resumo da comunicacao para o responsavel e registra o envio.",
+  },
+  {
+    codigo: PERMISSIONS.SOLUCOES_REGISTRAR,
+    nome: "Registrar solucao do Corpo de Alunos",
+    descricao: "Registra e edita a solucao dada a cada processo de uma comunicacao.",
+  },
+  {
     codigo: PERMISSIONS.DASHBOARD_ACCESS,
     nome: "Acessar dashboard",
     descricao: "Permite acessar a area inicial autenticada.",

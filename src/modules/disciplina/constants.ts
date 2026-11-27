@@ -61,8 +61,14 @@ export const MEIOS_CIENCIA = [
   "PRESENCIAL",
   "TELEFONE",
   "RECUSA",
+  "WHATSAPP",
 ] as const;
 export type MeioCiencia = (typeof MEIOS_CIENCIA)[number];
+
+// Ciencia.sobre: OCORRENCIA = da comunicacao; DECISAO = do resultado
+// (solucao do Corpo de Alunos e/ou decisao). Ver solucao-rules.ts.
+export const ALVOS_CIENCIA = ["OCORRENCIA", "DECISAO"] as const;
+export type AlvoCiencia = (typeof ALVOS_CIENCIA)[number];
 
 // anexoA.txt secoes 2 e 4: a autoridade enquadra o fato numa transgressao e
 // decide. ENCAMINHADO_SINDICANCIA mantem o processo aberto (rito de D8).

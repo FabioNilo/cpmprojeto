@@ -29,6 +29,7 @@ import {
   statusOcorrenciaAposCiencia,
   statusOcorrenciaAposManifestacao,
 } from "../services/manifestacao-rules";
+import { podeConfirmarCienciaResultado } from "../services/solucao-rules";
 import { reavaliarOcorrencia } from "../services/ocorrencia-status-service";
 
 function caminho(ocorrenciaId: string) {
@@ -60,8 +61,15 @@ async function carregarProcesso(id: string, colegioId: string) {
       id: true,
       status: true,
       ocorrenciaId: true,
+      solucao: true,
       ocorrencia: { select: { id: true, status: true } },
-      _count: { select: { manifestacoes: true, ciencias: true } },
+      ciencias: { select: { sobre: true } },
+      _count: {
+        select: {
+          manifestacoes: true,
+          decisoes: { where: { revogadoEm: null } },
+        },
+      },
     },
   });
 }
@@ -151,8 +159,9 @@ export async function confirmarCienciaAction(
   const context = await requirePermission(PERMISSIONS.CIENCIAS_CONFIRM);
   const parsed = confirmarCienciaSchema.safeParse({
     ocorrenciaAlunoId: formData.get("ocorrenciaAlunoId"),
+    sobre: formData.get("sobre") ?? undefined,
     meio: formData.get("meio"),
-    observacao: formData.get("observacao"),
+    observacao: formData.get("observacao") ?? "",
   });
 
   if (!parsed.success) {
@@ -170,26 +179,38 @@ export async function confirmarCienciaAction(
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
       await assertPodeAtuar(context, processo.id);
-      if (
-        !podeConfirmarCiencia(
-          processo.ocorrencia.status,
-          processo._count.ciencias > 0,
-        )
-      ) {
-        throw new Error("CIENCIA_INDISPONIVEL");
+      const sobre = parsed.data.sobre;
+      const jaTem = processo.ciencias.some((c) => c.sobre === sobre);
+      const liberada =
+        sobre === "DECISAO"
+          ? podeConfirmarCienciaResultado({
+              statusOcorrencia: processo.ocorrencia.status,
+              temSolucao: processo.solucao !== null,
+              temDecisaoVigente: processo._count.decisoes > 0,
+              jaTemCienciaResultado: jaTem,
+            })
+          : podeConfirmarCiencia(processo.ocorrencia.status, jaTem);
+      if (!liberada) {
+        throw new Error(
+          sobre === "DECISAO" ? "CIENCIA_RESULTADO_INDISPONIVEL" : "CIENCIA_INDISPONIVEL",
+        );
       }
 
       const ciencia = await tx.ciencia.create({
         data: {
           ocorrenciaAlunoId: processo.id,
-          sobre: "OCORRENCIA",
+          sobre,
           meio: parsed.data.meio,
           observacao: parsed.data.observacao,
           confirmadaPorId: context.usuarioId,
         },
       });
 
-      const novoStatus = statusOcorrenciaAposCiencia(processo.ocorrencia.status);
+      // A ciencia do resultado nao move o fluxo da comunicacao.
+      const novoStatus =
+        sobre === "OCORRENCIA"
+          ? statusOcorrenciaAposCiencia(processo.ocorrencia.status)
+          : processo.ocorrencia.status;
       if (novoStatus !== processo.ocorrencia.status) {
         await tx.ocorrencia.update({
           where: { id: processo.ocorrenciaId },
@@ -204,7 +225,11 @@ export async function confirmarCienciaAction(
           acao: "CONFIRMACAO_CIENCIA",
           entidade: "ciencias",
           entidadeId: ciencia.id,
-          dadosNovos: { ocorrenciaAlunoId: processo.id, meio: ciencia.meio },
+          dadosNovos: {
+            ocorrenciaAlunoId: processo.id,
+            sobre: ciencia.sobre,
+            meio: ciencia.meio,
+          },
           metadata,
         },
         tx,
@@ -214,7 +239,11 @@ export async function confirmarCienciaAction(
     });
 
     revalidatePath(caminho(ocorrenciaId));
-    return actionSuccess("Ciência registrada.");
+    return actionSuccess(
+      parsed.data.sobre === "DECISAO"
+        ? "Ciência do resultado registrada."
+        : "Ciência registrada.",
+    );
   } catch (error) {
     return mapErro(error);
   }
@@ -306,6 +335,8 @@ function mapErro(error: unknown): ActionState {
     FORA_DO_PRAZO: "Este processo não aceita mais manifestação.",
     CIENCIA_INDISPONIVEL:
       "A ciência já foi registrada ou o processo não está nesse estágio.",
+    CIENCIA_RESULTADO_INDISPONIVEL:
+      "A ciência do resultado já foi registrada ou ainda não há solução/decisão.",
     AVALIACAO_INDISPONIVEL:
       "Não há manifestação para avaliar ou o processo já foi decidido.",
   };
@@ -315,5 +346,6 @@ function mapErro(error: unknown): ActionState {
   if (isUniqueConstraintError(error)) {
     return actionError("A ciência já foi registrada para este processo.");
   }
+  console.error("[manifestacao-actions]", error);
   return actionError("Não foi possível concluir a operação.");
 }

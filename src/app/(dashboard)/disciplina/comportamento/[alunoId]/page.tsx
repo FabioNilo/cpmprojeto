@@ -1,3 +1,9 @@
+import { listAvisosDoAluno } from "@/modules/ausencias/queries/ausencias";
+import {
+  descreverPeriodo,
+  rotuloStatusAusencia,
+  rotuloTipoAusencia,
+} from "@/modules/ausencias/services/ausencia-rules";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -33,10 +39,14 @@ export default async function ExtratoAlunoPage({
   const { pagina } = await searchParams;
   const paginaPedida = Number(pagina) || 1;
 
-  const [extrato, tiposElogio, ficha] = await Promise.all([
+  const podeVerAusencias = context.permissoes.includes(PERMISSIONS.AUSENCIAS_READ);
+  const [extrato, tiposElogio, ficha, avisosAusencia] = await Promise.all([
     getExtratoAluno(alunoId, context.colegioId, paginaPedida),
     listTiposElogio(),
     getFichaAtual(alunoId, context.colegioId),
+    podeVerAusencias
+      ? listAvisosDoAluno(alunoId, context.colegioId)
+      : Promise.resolve([]),
   ]);
   if (!extrato) {
     notFound();
@@ -207,6 +217,28 @@ export default async function ExtratoAlunoPage({
             </Link>
           ) : null}
         </div>
+      ) : null}
+      {podeVerAusencias ? (
+        <section className="mt-6 rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="mb-1 text-base font-semibold text-slate-950">
+            Faltas e atrasos informados pelo responsável ({avisosAusencia.length})
+          </h2>
+          <p className="mb-3 text-xs text-slate-500">
+            Só informação: não entram na pontuação de comportamento.
+          </p>
+          {avisosAusencia.length === 0 ? (
+            <p className="text-sm text-slate-500">Nenhum aviso.</p>
+          ) : (
+            <ul className="space-y-1 text-sm text-slate-800">
+              {avisosAusencia.map((a) => (
+                <li key={a.id}>
+                  {rotuloTipoAusencia(a.tipo)} · {descreverPeriodo(a)} ·{" "}
+                  {rotuloStatusAusencia(a.status)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       ) : null}
     </AdminPage>
   );

@@ -115,7 +115,7 @@ describe("modelos-documento", () => {
       dataCiencia: "2026-03-11T10:00:00Z",
       confirmadaPor: "Sgt. Cicrano",
     });
-    expect(dec.paragrafos.join(" ")).toContain("da decisão disciplinar");
+    expect(dec.paragrafos.join(" ")).toContain("do resultado (solução/decisão)");
   });
 
   it("elogio: um numero, um aluno, mesmo padrao da comunicacao", () => {

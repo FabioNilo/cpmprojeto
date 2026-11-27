@@ -71,6 +71,12 @@ export const NAV_ITEMS: NavItem[] = [
     permission: PERMISSIONS.OCORRENCIAS_READ_OWN,
   },
   {
+    href: "/disciplina/ausencias",
+    grupo: "DISCIPLINA",
+    label: "Faltas e atrasos",
+    permission: PERMISSIONS.AUSENCIAS_READ,
+  },
+  {
     href: "/disciplina/painel",
     grupo: "DISCIPLINA",
     label: "Painel disciplinar",

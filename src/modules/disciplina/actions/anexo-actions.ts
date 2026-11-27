@@ -11,11 +11,12 @@ import {
   type ActionState,
 } from "@/lib/actions/action-state";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
+import { nomeSeguro } from "@/lib/storage/nome-arquivo";
 import {
   removerObjeto,
   storageConfigurado,
   uploadObjeto,
-} from "@/lib/storage/supabase-storage";
+} from "@/lib/storage/storage";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
@@ -27,16 +28,6 @@ import {
   TAMANHO_MAX_ANEXO,
 } from "../schemas/anexo-schemas";
 
-function nomeSeguro(nome: string): string {
-  return nome
-    .normalize("NFKD")
-    .replace(/[^\x20-\x7E]/g, "")
-    .replace(/[^\w.\- ]+/g, "_")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 120) || "arquivo";
-}
-
 export async function enviarAnexoAction(
   _previousState: ActionState,
   formData: FormData,
@@ -45,7 +36,7 @@ export async function enviarAnexoAction(
 
   if (!storageConfigurado()) {
     return actionError(
-      "Object storage nao configurado (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+      "Armazenamento de anexos nao configurado (R2_*).",
     );
   }
 

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { destinoAposLogin } from "@/modules/auth/services/destino-login";
 import { getCurrentSession } from "@/modules/auth/services/session-service";
 
 import { LoginForm } from "./login-form";
@@ -14,12 +15,13 @@ export default async function LoginPage({
   searchParams: Promise<SearchParams>;
 }) {
   const session = await getCurrentSession();
+  const { reset, next } = await searchParams;
+  const destino = destinoAposLogin(typeof next === "string" ? next : null);
 
   if (session) {
-    redirect("/dashboard");
+    redirect(destino);
   }
 
-  const { reset } = await searchParams;
   const senhaRedefinida = reset === "ok";
 
   return (
@@ -56,7 +58,7 @@ export default async function LoginPage({
               Senha redefinida. Entre com a nova senha.
             </p>
           ) : null}
-          <LoginForm />
+          <LoginForm next={destino === "/dashboard" ? undefined : destino} />
         </div>
       </section>
     </main>
