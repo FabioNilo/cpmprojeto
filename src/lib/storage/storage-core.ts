@@ -79,6 +79,12 @@ function r2(): S3Client {
   return client;
 }
 const bucket = () => process.env.R2_BUCKET as string;
+// Pasta opcional dentro do bucket (ex.: "cpm/") quando o bucket e
+// compartilhado. A chave gravada no banco (storagePath) nao muda.
+export function chaveR2(chave: string): string {
+  const prefixo = (process.env.R2_PREFIX ?? "").trim().replace(/^\/+|\/+$/g, "");
+  return prefixo ? `${prefixo}/${chave}` : chave;
+}
 
 // ---------- disco ----------
 const raiz = () =>
@@ -164,7 +170,7 @@ export async function uploadObjeto(
   await r2().send(
     new PutObjectCommand({
       Bucket: bucket(),
-      Key: chave,
+      Key: chaveR2(chave),
       Body: new Uint8Array(data),
       ContentType: contentType,
     }),
@@ -187,7 +193,7 @@ export async function urlAssinada(
     r2(),
     new GetObjectCommand({
       Bucket: bucket(),
-      Key: chave,
+      Key: chaveR2(chave),
       ResponseContentType: opcoes.contentType,
       ResponseContentDisposition: disposicao,
     }),
@@ -200,5 +206,5 @@ export async function removerObjeto(chave: string): Promise<void> {
     await rm(caminhoNoDisco(chave), { force: true });
     return;
   }
-  await r2().send(new DeleteObjectCommand({ Bucket: bucket(), Key: chave }));
+  await r2().send(new DeleteObjectCommand({ Bucket: bucket(), Key: chaveR2(chave) }));
 }

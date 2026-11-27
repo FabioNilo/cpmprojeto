@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   caminhoNoDisco,
+  chaveR2,
   driverStorage,
   lerDoDisco,
   linkLocal,
@@ -59,5 +60,15 @@ describe("storage (driver disco)", () => {
 
   it("nao deixa a chave sair da pasta", () => {
     expect(() => caminhoNoDisco("../../etc/passwd")).toThrow();
+  });
+});
+
+describe("chaveR2", () => {
+  it("aplica a pasta opcional do bucket compartilhado", () => {
+    delete process.env.R2_PREFIX;
+    expect(chaveR2("c/o/a.pdf")).toBe("c/o/a.pdf");
+    process.env.R2_PREFIX = "/cpm/";
+    expect(chaveR2("c/o/a.pdf")).toBe("cpm/c/o/a.pdf");
+    delete process.env.R2_PREFIX;
   });
 });

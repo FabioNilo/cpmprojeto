@@ -16,6 +16,10 @@
    link das mensagens de WhatsApp). Remover as antigas `SUPABASE_*`.
 4. Refazer o deploy e testar o envio e o download de um anexo.
 
+Bucket compartilhado (não recomendado: o token do R2 vale para o bucket
+inteiro, então um sistema enxerga os arquivos do outro): defina também
+`R2_PREFIX=cpm` para gravar tudo em `cpm/...` dentro dele.
+
 Sem as variáveis `R2_*`, em produção o upload fica desabilitado (a tela avisa).
 Em desenvolvimento os arquivos vão para `./.data/anexos` (driver de disco).
 
