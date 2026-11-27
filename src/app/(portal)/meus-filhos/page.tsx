@@ -114,6 +114,11 @@ export default async function MeusFilhosPage({
         </section>
       ) : null}
 
+      <AvisosDoResponsavel
+        avisos={avisos}
+        podeInformar={context.permissoes.includes(PERMISSIONS.AUSENCIAS_INFORMAR)}
+      />
+
       {filhos.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
           Nenhum aluno vinculado ao seu acesso. Fale com a secretaria do colégio.
@@ -197,10 +202,6 @@ export default async function MeusFilhosPage({
         ))
       )}
 
-      <AvisosDoResponsavel
-        avisos={avisos}
-        podeInformar={context.permissoes.includes(PERMISSIONS.AUSENCIAS_INFORMAR)}
-      />
     </div>
   );
 }
