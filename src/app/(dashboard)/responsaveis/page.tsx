@@ -1,3 +1,4 @@
+import { normalizarTelefoneWhatsapp } from "@/modules/notificacoes/services/whatsapp-rules";
 import { AdminPage } from "@/components/layout/admin-page";
 import { FormSection } from "@/components/forms/form-section";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -54,7 +55,19 @@ export default async function ResponsaveisPage() {
     },
     {
       header: "Telefone",
-      render: (responsavel) => responsavel.telefone ?? "-",
+      render: (responsavel) =>
+        responsavel.telefone ? (
+          <span>
+            {responsavel.telefone}
+            {normalizarTelefoneWhatsapp(responsavel.telefone) ? null : (
+              <span className="block text-xs font-semibold text-amber-700">
+                Não serve para WhatsApp — use (DDD) + número
+              </span>
+            )}
+          </span>
+        ) : (
+          "-"
+        ),
     },
     {
       header: "Alunos",

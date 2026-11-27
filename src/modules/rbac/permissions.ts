@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   OCORRENCIAS_READ_SCHOOL: "ocorrencias.read.school",
   OCORRENCIAS_MANAGE: "ocorrencias.manage",
   SOLUCOES_REGISTRAR: "solucoes.registrar",
+  WHATSAPP_ENVIAR: "whatsapp.enviar",
   MANIFESTACOES_CREATE: "manifestacoes.create",
   MANIFESTACOES_AVALIAR: "manifestacoes.avaliar",
   CIENCIAS_CONFIRM: "ciencias.confirm",

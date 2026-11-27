@@ -8,6 +8,7 @@ import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { verifyPassword } from "@/lib/security/password";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { loginSchema } from "@/modules/auth/schemas/login-schema";
+import { destinoAposLogin } from "@/modules/auth/services/destino-login";
 import {
   avaliarBloqueioLogin,
   registrarTentativaLogin,
@@ -163,5 +164,5 @@ export async function loginAction(
 
   await setSessionCookie(credentials.token, credentials.expiresAt);
 
-  redirect("/dashboard");
+  redirect(destinoAposLogin(formData.get("next")));
 }

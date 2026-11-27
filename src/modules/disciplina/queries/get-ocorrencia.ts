@@ -59,6 +59,31 @@ export async function getOcorrencia(id: string, colegioId: string) {
               nome: true,
               matriculaGeral: true,
               necessidadeEspecial: true,
+              responsaveis: {
+                orderBy: [{ principal: "desc" }, { createdAt: "asc" }],
+                select: {
+                  parentesco: true,
+                  principal: true,
+                  responsavel: {
+                    select: {
+                      id: true,
+                      telefone: true,
+                      usuario: { select: { nome: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          enviosWhatsapp: {
+            orderBy: { criadoEm: "desc" },
+            select: {
+              id: true,
+              criadoEm: true,
+              telefone: true,
+              mensagem: true,
+              enviadoPor: { select: { nome: true } },
+              responsavel: { select: { usuario: { select: { nome: true } } } },
             },
           },
           manifestacoes: {

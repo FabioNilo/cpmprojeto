@@ -29,6 +29,19 @@ import { getResumoPontuacao } from "@/modules/disciplina/queries/get-resumo-pont
 import { listAnexosDaOcorrencia } from "@/modules/disciplina/queries/list-anexos";
 import { listOpcoesAnalise } from "@/modules/disciplina/queries/list-opcoes-analise";
 import { storageConfigurado } from "@/lib/storage/storage";
+import { prisma } from "@/db/prisma";
+import {
+  EnviarWhatsapp,
+  type DestinatarioWhatsapp,
+} from "@/modules/notificacoes/components/enviar-whatsapp";
+import {
+  formatarTelefone,
+  linkPortalProcesso,
+  montarMensagemWhatsapp,
+  normalizarTelefoneWhatsapp,
+  resumoPadrao,
+  rotuloTipoOcorrencia,
+} from "@/modules/notificacoes/services/whatsapp-rules";
 import {
   podeArquivarOcorrencia,
   podeEditarOcorrencia,
@@ -52,6 +65,14 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
 
 export const dynamic = "force-dynamic";
+
+function formatarDataHora(valor: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Bahia",
+  }).format(valor);
+}
 
 function formatarData(valor: Date): string {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -92,9 +113,13 @@ export default async function OcorrenciaDetalhePage({
     PERMISSIONS.OCORRENCIAS_READ_SCHOOL,
   ]);
   const { id } = await params;
-  const [ocorrencia, opcoesAnalise] = await Promise.all([
+  const [ocorrencia, opcoesAnalise, colegio] = await Promise.all([
     getOcorrencia(id, context.colegioId),
     listOpcoesAnalise(),
+    prisma.colegio.findUnique({
+      where: { id: context.colegioId },
+      select: { nome: true, modeloWhatsapp: true },
+    }),
   ]);
 
   if (!ocorrencia) {
@@ -144,6 +169,33 @@ export default async function OcorrenciaDetalhePage({
   const permiteRegistrarSolucao = context.permissoes.includes(
     PERMISSIONS.SOLUCOES_REGISTRAR,
   );
+  const permiteWhatsapp = context.permissoes.includes(
+    PERMISSIONS.WHATSAPP_ENVIAR,
+  );
+
+  type ProcessoW = NonNullable<typeof ocorrencia>["alunos"][number];
+  const destinatariosWhatsapp = (processo: ProcessoW): DestinatarioWhatsapp[] =>
+    processo.aluno.responsaveis.map((v) => {
+      const telefone = normalizarTelefoneWhatsapp(v.responsavel.telefone);
+      const nome = v.responsavel.usuario.nome;
+      return {
+        responsavelId: v.responsavel.id,
+        nome,
+        parentesco: v.parentesco,
+        principal: v.principal,
+        telefoneExibicao: telefone ? formatarTelefone(telefone) : null,
+        mensagemPadrao: montarMensagemWhatsapp(colegio?.modeloWhatsapp, {
+          responsavel: nome,
+          aluno: processo.aluno.nome,
+          numero: processo.numeroProcesso ?? "",
+          tipo: rotuloTipoOcorrencia(ocorrencia.tipo),
+          data: formatarData(ocorrencia.dataOcorrencia),
+          resumo: resumoPadrao(ocorrencia.descricao),
+          link: linkPortalProcesso(process.env.APP_URL, processo.id),
+          colegio: colegio?.nome ?? context.colegioNome,
+        }),
+      };
+    });
   const permiteEnquadrar = context.permissoes.includes(
     PERMISSIONS.ENQUADRAMENTOS_MANAGE,
   );
@@ -435,6 +487,47 @@ export default async function OcorrenciaDetalhePage({
                 }
                 solucaoAtual={processo.solucao}
               />
+
+              {processo.numeroProcesso &&
+              (permiteWhatsapp || processo.enviosWhatsapp.length > 0) ? (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    WhatsApp ao responsável ({processo.enviosWhatsapp.length})
+                  </p>
+                  {processo.enviosWhatsapp.length > 0 ? (
+                    <ul className="space-y-1">
+                      {processo.enviosWhatsapp.map((e) => (
+                        <li key={e.id} className="text-sm text-slate-800">
+                          <details>
+                            <summary className="cursor-pointer">
+                              Para {e.responsavel.usuario.nome} ·{" "}
+                              {formatarTelefone(e.telefone)} ·{" "}
+                              {formatarDataHora(e.criadoEm)} · por{" "}
+                              {e.enviadoPor.nome}
+                            </summary>
+                            <p className="mt-1 whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-xs text-slate-700">
+                              {e.mensagem}
+                            </p>
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {permiteWhatsapp ? (
+                    <details className="rounded-md border border-emerald-200 bg-white p-3">
+                      <summary className="cursor-pointer text-sm font-semibold text-emerald-800">
+                        Enviar resumo por WhatsApp
+                      </summary>
+                      <div className="mt-3">
+                        <EnviarWhatsapp
+                          destinatarios={destinatariosWhatsapp(processo)}
+                          ocorrenciaAlunoId={processo.id}
+                        />
+                      </div>
+                    </details>
+                  ) : null}
+                </div>
+              ) : null}
 
               <AnaliseProcesso
                 decisao={processo.decisoes[0] ?? null}

@@ -16,12 +16,15 @@ datasource db {
 }
 
 model Colegio {
-  id        String   @id @default(uuid()) @db.Uuid
-  nome      String
-  codigo    String   @unique
-  ativo     Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(uuid()) @db.Uuid
+  nome           String
+  codigo         String   @unique
+  ativo          Boolean  @default(true)
+  // Modelo da mensagem de WhatsApp enviada ao responsavel (campos {aluno},
+  // {numero}... ver whatsapp-rules.ts). Nulo = modelo padrao do sistema.
+  modeloWhatsapp String?  @map("modelo_whatsapp")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   usuarios                     UsuarioColegio[]
   auditorias                   Auditoria[]
@@ -41,6 +44,7 @@ model Colegio {
   sequenciasNumeracao          SequenciaNumeracao[]
   solicitacoesSenhaResponsavel SolicitacaoSenhaResponsavel[]
   notificacoesResponsavel      NotificacaoResponsavel[]
+  enviosWhatsapp               EnvioWhatsapp[]
 
   @@map("colegios")
 }
@@ -95,6 +99,7 @@ model Usuario {
   fichasGeradas                  FichaDisciplinar[]            @relation("FichasGeradas")
   anexosEnviados                 Anexo[]                       @relation("AnexosEnviados")
   notificacoesResponsavelCriadas NotificacaoResponsavel[]      @relation("NotificacoesResponsavelCriadas")
+  enviosWhatsapp                 EnvioWhatsapp[]               @relation("EnviosWhatsapp")
 
   @@map("usuarios")
 }
@@ -246,9 +251,10 @@ model Responsavel {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  usuario      Usuario                  @relation(fields: [usuarioId], references: [id])
-  alunos       AlunoResponsavel[]
-  notificacoes NotificacaoResponsavel[]
+  usuario        Usuario                  @relation(fields: [usuarioId], references: [id])
+  alunos         AlunoResponsavel[]
+  notificacoes   NotificacaoResponsavel[]
+  enviosWhatsapp EnvioWhatsapp[]
 
   @@map("responsaveis")
 }
@@ -643,6 +649,7 @@ model OcorrenciaAluno {
   conselhos            ConselhoDisciplinar[]
   anexos               Anexo[]
   notificacoes         NotificacaoResponsavel[]
+  enviosWhatsapp       EnvioWhatsapp[]
 
   @@unique([ocorrenciaId, alunoId])
   @@unique([ocorrenciaId, ordem])
@@ -1194,4 +1201,31 @@ model NotificacaoResponsavel {
   @@index([responsavelId, lidoEm])
   @@index([colegioId, criadoEm])
   @@map("notificacoes_responsavel")
+}
+
+// ---------------------------------------------------------------------------
+// Resumo da comunicacao enviado ao responsavel por WhatsApp (link wa.me).
+// Registra que o link foi ABERTO por quem enviou, com o texto final e o
+// telefone usado - a entrega depende de a pessoa apertar "enviar" no
+// WhatsApp. So acrescenta registros, nunca apaga.
+// ---------------------------------------------------------------------------
+
+model EnvioWhatsapp {
+  id                String   @id @default(uuid()) @db.Uuid
+  colegioId         String   @map("colegio_id") @db.Uuid
+  ocorrenciaAlunoId String   @map("ocorrencia_aluno_id") @db.Uuid
+  responsavelId     String   @map("responsavel_id") @db.Uuid
+  telefone          String
+  mensagem          String
+  enviadoPorId      String   @map("enviado_por_id") @db.Uuid
+  criadoEm          DateTime @default(now()) @map("criado_em")
+
+  colegio         Colegio         @relation(fields: [colegioId], references: [id])
+  ocorrenciaAluno OcorrenciaAluno @relation(fields: [ocorrenciaAlunoId], references: [id])
+  responsavel     Responsavel     @relation(fields: [responsavelId], references: [id])
+  enviadoPor      Usuario         @relation("EnviosWhatsapp", fields: [enviadoPorId], references: [id])
+
+  @@index([ocorrenciaAlunoId, criadoEm])
+  @@index([colegioId, criadoEm])
+  @@map("envios_whatsapp")
 }

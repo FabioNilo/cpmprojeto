@@ -35,6 +35,11 @@ function senhaInicial(usuario: string, senhaDeExemplo: string): string {
 
 const permissionDefinitions = [
   {
+    codigo: PERMISSIONS.WHATSAPP_ENVIAR,
+    nome: "Enviar resumo por WhatsApp",
+    descricao: "Abre o WhatsApp com o resumo da comunicacao para o responsavel e registra o envio.",
+  },
+  {
     codigo: PERMISSIONS.SOLUCOES_REGISTRAR,
     nome: "Registrar solucao do Corpo de Alunos",
     descricao: "Registra e edita a solucao dada a cada processo de uma comunicacao.",
