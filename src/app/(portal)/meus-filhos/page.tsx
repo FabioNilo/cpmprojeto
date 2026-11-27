@@ -132,7 +132,12 @@ export default async function MeusFilhosPage() {
                       "AGUARDANDO_MANIFESTACAO",
                       "AGUARDANDO_CIENCIA",
                     ].includes(p.ocorrencia.status);
-                  const pendenteCiencia = p._count.ciencias === 0;
+                  const pendenteCiencia = !p.ciencias.some(
+                    (c) => c.sobre === "OCORRENCIA",
+                  );
+                  const pendenteResultado =
+                    p.solucao !== null &&
+                    !p.ciencias.some((c) => c.sobre === "DECISAO");
                   return (
                     <li key={p.id}>
                       <Link
@@ -154,13 +159,17 @@ export default async function MeusFilhosPage() {
                         <p className="mt-1 line-clamp-2 text-sm text-slate-700">
                           {p.ocorrencia.descricao}
                         </p>
-                        {pendenteManifestar || pendenteCiencia ? (
+                        {pendenteManifestar || pendenteCiencia || pendenteResultado ? (
                           <p className="mt-2 text-xs font-semibold text-red-700">
-                            {pendenteManifestar
-                              ? "Pode apresentar manifestação"
-                              : ""}
-                            {pendenteManifestar && pendenteCiencia ? " · " : ""}
-                            {pendenteCiencia ? "Confirmar ciência" : ""}
+                            {[
+                              pendenteManifestar ? "Pode apresentar defesa" : null,
+                              pendenteCiencia ? "Confirmar ciência" : null,
+                              pendenteResultado
+                                ? "Confirmar ciência do resultado"
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         ) : null}
                       </Link>

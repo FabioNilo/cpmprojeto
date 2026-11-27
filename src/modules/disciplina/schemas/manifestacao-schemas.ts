@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MEIOS_CIENCIA, TIPOS_MANIFESTACAO } from "../constants";
+import { ALVOS_CIENCIA, MEIOS_CIENCIA, TIPOS_MANIFESTACAO } from "../constants";
 
 const optionalText = z
   .string()
@@ -19,6 +19,7 @@ export const registrarManifestacaoSchema = z.object({
 
 export const confirmarCienciaSchema = z.object({
   ocorrenciaAlunoId: z.string().uuid(),
+  sobre: z.enum(ALVOS_CIENCIA).default("OCORRENCIA"),
   meio: z.enum(MEIOS_CIENCIA),
   observacao: optionalText.pipe(z.string().max(400).optional()),
 });

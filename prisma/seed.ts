@@ -35,6 +35,11 @@ function senhaInicial(usuario: string, senhaDeExemplo: string): string {
 
 const permissionDefinitions = [
   {
+    codigo: PERMISSIONS.SOLUCOES_REGISTRAR,
+    nome: "Registrar solucao do Corpo de Alunos",
+    descricao: "Registra e edita a solucao dada a cada processo de uma comunicacao.",
+  },
+  {
     codigo: PERMISSIONS.DASHBOARD_ACCESS,
     nome: "Acessar dashboard",
     descricao: "Permite acessar a area inicial autenticada.",

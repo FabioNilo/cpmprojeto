@@ -50,6 +50,9 @@ export async function getOcorrencia(id: string, colegioId: string) {
           parecerManifestacao: true,
           avaliadoEm: true,
           avaliadoPor: { select: { nome: true } },
+          solucao: true,
+          solucaoRegistradaEm: true,
+          solucaoRegistradaPor: { select: { nome: true } },
           aluno: {
             select: {
               id: true,

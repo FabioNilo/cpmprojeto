@@ -13,13 +13,17 @@ import {
   confirmarCienciaAction,
   registrarManifestacaoAction,
 } from "../actions/manifestacao-actions";
+import { registrarSolucaoAction } from "../actions/solucao-actions";
 import { MEIOS_CIENCIA, TIPOS_MANIFESTACAO } from "../constants";
 
 type ProcessoAcoesProps = {
   ocorrenciaAlunoId: string;
   podeManifestar: boolean;
   podeConfirmarCiencia: boolean;
+  podeConfirmarCienciaResultado: boolean;
   podeAvaliar: boolean;
+  podeRegistrarSolucao: boolean;
+  solucaoAtual: string | null;
 };
 
 const tipoOptions = TIPOS_MANIFESTACAO.map((v) => ({ label: v, value: v }));
@@ -29,8 +33,23 @@ export function ProcessoAcoes({
   ocorrenciaAlunoId,
   podeManifestar,
   podeConfirmarCiencia,
+  podeConfirmarCienciaResultado,
   podeAvaliar,
+  podeRegistrarSolucao,
+  solucaoAtual,
 }: ProcessoAcoesProps) {
+  const [solucaoState, solucaoAction] = useActionState(
+    registrarSolucaoAction,
+    idleActionState,
+  );
+  const sobreOptions = [
+    ...(podeConfirmarCiencia
+      ? [{ label: "Da comunicação", value: "OCORRENCIA" }]
+      : []),
+    ...(podeConfirmarCienciaResultado
+      ? [{ label: "Do resultado (solução/decisão)", value: "DECISAO" }]
+      : []),
+  ];
   const [manifState, manifAction] = useActionState(
     registrarManifestacaoAction,
     idleActionState,
@@ -44,7 +63,12 @@ export function ProcessoAcoes({
     idleActionState,
   );
 
-  if (!podeManifestar && !podeConfirmarCiencia && !podeAvaliar) {
+  if (
+    !podeManifestar &&
+    sobreOptions.length === 0 &&
+    !podeAvaliar &&
+    !podeRegistrarSolucao
+  ) {
     return null;
   }
 
@@ -88,13 +112,46 @@ export function ProcessoAcoes({
         </details>
       ) : null}
 
-      {podeConfirmarCiencia ? (
+      {podeRegistrarSolucao ? (
+        <details className="rounded-md border border-slate-200 bg-white p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-navy-900">
+            {solucaoAtual
+              ? "Editar solução do Corpo de Alunos"
+              : "Registrar solução do Corpo de Alunos"}
+          </summary>
+          <form action={solucaoAction} className="mt-3 space-y-3">
+            <input name="ocorrenciaAlunoId" type="hidden" value={ocorrenciaAlunoId} />
+            <TextAreaField
+              defaultValue={solucaoAtual ?? ""}
+              label="Solução"
+              name="solucao"
+              placeholder="Ex.: Orientação verbal ao aluno e contato com a família. A versão anterior fica guardada no histórico."
+              required
+              rows={4}
+            />
+            <div className="space-y-2">
+              <SubmitButton pendingLabel="Salvando...">
+                {solucaoAtual ? "Salvar alteração" : "Registrar solução"}
+              </SubmitButton>
+              <ActionFeedback state={solucaoState} />
+            </div>
+          </form>
+        </details>
+      ) : null}
+
+      {sobreOptions.length > 0 ? (
         <details className="rounded-md border border-slate-200 bg-white p-3">
           <summary className="cursor-pointer text-sm font-semibold text-navy-900">
             Confirmar ciência
           </summary>
           <form action={cienciaAction} className="mt-3 space-y-3">
             <input name="ocorrenciaAlunoId" type="hidden" value={ocorrenciaAlunoId} />
+            <SelectField
+              label="Ciência"
+              name="sobre"
+              options={sobreOptions}
+              required
+            />
             <SelectField
               label="Meio"
               name="meio"

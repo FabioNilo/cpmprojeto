@@ -16,6 +16,11 @@ import {
   SindicanciaAcoes,
 } from "@/modules/disciplina/components/d8-acoes";
 import { ProcessoAcoes } from "@/modules/disciplina/components/processo-acoes";
+import {
+  podeConfirmarCienciaResultado,
+  podeRegistrarSolucao,
+  rotuloCiencia,
+} from "@/modules/disciplina/services/solucao-rules";
 import { AnexosPanel } from "@/modules/disciplina/components/anexos-panel";
 import { ReconsideracaoAcoes } from "@/modules/disciplina/components/reconsideracao-acoes";
 import { SancaoAcoes } from "@/modules/disciplina/components/sancao-acoes";
@@ -136,6 +141,9 @@ export default async function OcorrenciaDetalhePage({
   const permiteAvaliarManifestacao = context.permissoes.includes(
     PERMISSIONS.MANIFESTACOES_AVALIAR,
   );
+  const permiteRegistrarSolucao = context.permissoes.includes(
+    PERMISSIONS.SOLUCOES_REGISTRAR,
+  );
   const permiteEnquadrar = context.permissoes.includes(
     PERMISSIONS.ENQUADRAMENTOS_MANAGE,
   );
@@ -252,7 +260,7 @@ export default async function OcorrenciaDetalhePage({
 
       <section className="mb-6 space-y-4">
         <h2 className="text-base font-semibold text-slate-950">
-          Comunicações, manifestações e ciência
+          Defesa, solução e ciência
         </h2>
         {ocorrencia.alunos.map((processo) => {
           const podeRegistrarManifestacao =
@@ -262,8 +270,18 @@ export default async function OcorrenciaDetalhePage({
             permiteConfirmarCiencia &&
             podeConfirmarCiencia(
               ocorrencia.status,
-              processo.ciencias.length > 0,
+              processo.ciencias.some((c) => c.sobre === "OCORRENCIA"),
             );
+          const podeRegistrarCienciaResultado =
+            permiteConfirmarCiencia &&
+            podeConfirmarCienciaResultado({
+              statusOcorrencia: ocorrencia.status,
+              temSolucao: processo.solucao !== null,
+              temDecisaoVigente: processo.decisoes.length > 0,
+              jaTemCienciaResultado: processo.ciencias.some(
+                (c) => c.sobre === "DECISAO",
+              ),
+            });
           const podeAvaliar =
             permiteAvaliarManifestacao &&
             podeAvaliarManifestacao(
@@ -309,11 +327,11 @@ export default async function OcorrenciaDetalhePage({
 
               <div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  Manifestações ({processo.manifestacoes.length})
+                  Defesa do discente / manifestações ({processo.manifestacoes.length})
                 </p>
                 {processo.manifestacoes.length === 0 ? (
                   <p className="text-sm text-slate-500">
-                    Nenhuma manifestação registrada.
+                    Nenhuma defesa ou manifestação registrada.
                   </p>
                 ) : (
                   <ol className="space-y-2">
@@ -349,11 +367,36 @@ export default async function OcorrenciaDetalhePage({
                 ) : (
                   processo.ciencias.map((c) => (
                     <p key={c.id} className="text-sm text-slate-800">
-                      {c.sobre} · {c.meio} · {formatarData(c.createdAt)} · por{" "}
+                      {rotuloCiencia(c.sobre)} · {c.meio} · {formatarData(c.createdAt)} · por{" "}
                       {c.confirmadaPor.nome}
                       {c.observacao ? ` — ${c.observacao}` : ""}
                     </p>
                   ))
+                )}
+              </div>
+
+              <div className="mt-3 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Solução do Corpo de Alunos
+                </p>
+                {processo.solucao ? (
+                  <>
+                    <p className="whitespace-pre-wrap text-sm text-slate-800">
+                      {processo.solucao}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {processo.solucaoRegistradaEm
+                        ? formatarData(processo.solucaoRegistradaEm)
+                        : ""}
+                      {processo.solucaoRegistradaPor
+                        ? ` · ${processo.solucaoRegistradaPor.nome}`
+                        : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-500">
+                    Solução ainda não registrada.
+                  </p>
                 )}
               </div>
 
@@ -384,7 +427,13 @@ export default async function OcorrenciaDetalhePage({
                 ocorrenciaAlunoId={processo.id}
                 podeAvaliar={podeAvaliar}
                 podeConfirmarCiencia={podeRegistrarCiencia}
+                podeConfirmarCienciaResultado={podeRegistrarCienciaResultado}
                 podeManifestar={podeRegistrarManifestacao}
+                podeRegistrarSolucao={
+                  permiteRegistrarSolucao &&
+                  podeRegistrarSolucao(ocorrencia.status)
+                }
+                solucaoAtual={processo.solucao}
               />
 
               <AnaliseProcesso

@@ -39,7 +39,9 @@ export async function listFilhosComProcessos(
                   descricao: true,
                 },
               },
-              _count: { select: { manifestacoes: true, ciencias: true } },
+              solucao: true,
+              ciencias: { select: { sobre: true } },
+              _count: { select: { manifestacoes: true } },
             },
           },
         },
@@ -70,6 +72,8 @@ export async function getProcessoDoFilho(
       status: true,
       manifestacaoAcolhida: true,
       parecerManifestacao: true,
+      solucao: true,
+      solucaoRegistradaEm: true,
       aluno: { select: { nome: true, matriculaGeral: true } },
       ocorrencia: {
         select: {

@@ -1,9 +1,9 @@
 generator client {
-  provider      = "prisma-client-js"
+  provider        = "prisma-client-js"
   // "native" cobre o Windows local; o alvo musl cobre o container Alpine de
   // producao (Dockerfile). "prisma generate" roda dentro do container durante
   // o build, entao o alvo correto e sempre incluido.
-  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
   // "relationJoins": cada findX com include vira UMA consulta SQL (JOIN/LATERAL)
   // em vez de uma consulta por relacao. Com o banco longe do app, cada ida ao
   // banco custa ~180 ms; sessao + permissoes caiam de 10 consultas para 2.
@@ -76,6 +76,7 @@ model Usuario {
   manifestacoesRegistradas       Manifestacao[]                @relation("ManifestacoesRegistradas")
   cienciasConfirmadas            Ciencia[]                     @relation("CienciasConfirmadas")
   processosAvaliados             OcorrenciaAluno[]             @relation("ProcessosAvaliados")
+  solucoesRegistradas            OcorrenciaAluno[]             @relation("SolucoesRegistradas")
   enquadramentosRegistrados      EnquadramentoDisciplinar[]    @relation("EnquadramentosRegistrados")
   enquadramentosRevogados        EnquadramentoDisciplinar[]    @relation("EnquadramentosRevogados")
   decisoesTomadas                Decisao[]                     @relation("DecisoesTomadas")
@@ -606,35 +607,42 @@ model Ocorrencia {
 }
 
 model OcorrenciaAluno {
-  id                   String              @id @default(uuid()) @db.Uuid
-  ocorrenciaId         String              @map("ocorrencia_id") @db.Uuid
-  alunoId              String              @map("aluno_id") @db.Uuid
-  ordem                Int
-  numeroProcesso       String?             @map("numero_processo")
-  numeroSequencial     Int?                @map("numero_sequencial")
-  anoNumeracao         Int?                @map("ano_numeracao")
-  status               StatusProcessoAluno @default(PENDENTE)
-  resumo               String?
-  manifestacaoAcolhida Boolean?            @map("manifestacao_acolhida")
-  parecerManifestacao  String?             @map("parecer_manifestacao")
-  avaliadoPorId        String?             @map("avaliado_por_id") @db.Uuid
-  avaliadoEm           DateTime?           @map("avaliado_em")
-  createdAt            DateTime            @default(now()) @map("created_at")
-  updatedAt            DateTime            @updatedAt @map("updated_at")
+  id                     String              @id @default(uuid()) @db.Uuid
+  ocorrenciaId           String              @map("ocorrencia_id") @db.Uuid
+  alunoId                String              @map("aluno_id") @db.Uuid
+  ordem                  Int
+  numeroProcesso         String?             @map("numero_processo")
+  numeroSequencial       Int?                @map("numero_sequencial")
+  anoNumeracao           Int?                @map("ano_numeracao")
+  status                 StatusProcessoAluno @default(PENDENTE)
+  resumo                 String?
+  manifestacaoAcolhida   Boolean?            @map("manifestacao_acolhida")
+  parecerManifestacao    String?             @map("parecer_manifestacao")
+  avaliadoPorId          String?             @map("avaliado_por_id") @db.Uuid
+  avaliadoEm             DateTime?           @map("avaliado_em")
+  // Solucao dada pelo Corpo de Alunos (texto livre, com ou sem decisao
+  // formal). Editavel: cada edicao grava o texto anterior na auditoria
+  // (REGISTRO_SOLUCAO). E o "resultado" de que o responsavel da ciencia.
+  solucao                String?             @map("solucao")
+  solucaoRegistradaPorId String?             @map("solucao_registrada_por_id") @db.Uuid
+  solucaoRegistradaEm    DateTime?           @map("solucao_registrada_em")
+  createdAt              DateTime            @default(now()) @map("created_at")
+  updatedAt              DateTime            @updatedAt @map("updated_at")
 
-  ocorrencia      Ocorrencia                 @relation(fields: [ocorrenciaId], references: [id])
-  aluno           Aluno                      @relation(fields: [alunoId], references: [id])
-  avaliadoPor     Usuario?                   @relation("ProcessosAvaliados", fields: [avaliadoPorId], references: [id])
-  manifestacoes   Manifestacao[]
-  ciencias        Ciencia[]
-  enquadramentos  EnquadramentoDisciplinar[]
-  decisoes        Decisao[]
-  sancoes         Sancao[]
-  reconsideracoes Reconsideracao[]
-  afastamentos    AfastamentoCautelar[]
-  conselhos       ConselhoDisciplinar[]
-  anexos          Anexo[]
-  notificacoes    NotificacaoResponsavel[]
+  ocorrencia           Ocorrencia                 @relation(fields: [ocorrenciaId], references: [id])
+  aluno                Aluno                      @relation(fields: [alunoId], references: [id])
+  avaliadoPor          Usuario?                   @relation("ProcessosAvaliados", fields: [avaliadoPorId], references: [id])
+  solucaoRegistradaPor Usuario?                   @relation("SolucoesRegistradas", fields: [solucaoRegistradaPorId], references: [id])
+  manifestacoes        Manifestacao[]
+  ciencias             Ciencia[]
+  enquadramentos       EnquadramentoDisciplinar[]
+  decisoes             Decisao[]
+  sancoes              Sancao[]
+  reconsideracoes      Reconsideracao[]
+  afastamentos         AfastamentoCautelar[]
+  conselhos            ConselhoDisciplinar[]
+  anexos               Anexo[]
+  notificacoes         NotificacaoResponsavel[]
 
   @@unique([ocorrenciaId, alunoId])
   @@unique([ocorrenciaId, ordem])
@@ -654,6 +662,10 @@ enum TipoManifestacao {
   COMPLEMENTACAO
 }
 
+// OCORRENCIA = ciencia da comunicacao. DECISAO = "ciencia do resultado"
+// (aquiescencia): o responsavel confirma que foi informado da solucao do Corpo
+// de Alunos e/ou da decisao. O nome DECISAO ficou do desenho original; nas
+// telas aparece como "Resultado".
 enum AlvoCiencia {
   OCORRENCIA
   DECISAO
@@ -664,6 +676,7 @@ enum MeioCiencia {
   PRESENCIAL
   TELEFONE
   RECUSA
+  WHATSAPP
 }
 
 model Manifestacao {
