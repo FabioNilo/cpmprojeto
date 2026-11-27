@@ -1,3 +1,4 @@
+import { contarAvisosPendentes } from "@/modules/ausencias/queries/ausencias";
 import Link from "next/link";
 
 import { AdminPage } from "@/components/layout/admin-page";
@@ -65,6 +66,7 @@ export default async function DashboardPage({
     aguardandoManifestacao,
     solicitacoesSenhaPendentes,
     solicitacoesSenhaEquipe,
+    avisosAusenciaPendentes,
   ] = await Promise.all([
       tem(PERMISSIONS.OCORRENCIAS_CREATE)
         ? prisma.ocorrencia.count({
@@ -100,9 +102,23 @@ export default async function DashboardPage({
             context.perfis.includes(ROLE_CODES.ADMINISTRADOR),
           )
         : Promise.resolve(0),
+      tem(PERMISSIONS.AUSENCIAS_READ)
+        ? contarAvisosPendentes(context.colegioId)
+        : Promise.resolve(0),
     ]);
 
   const atalhos: Atalho[] = [];
+  if (tem(PERMISSIONS.AUSENCIAS_READ)) {
+    atalhos.push({
+      href: "/disciplina/ausencias",
+      titulo: "Faltas e atrasos",
+      descricao: "Avisos enviados pelos responsáveis no portal, com motivo e atestados.",
+      destaque:
+        avisosAusenciaPendentes > 0
+          ? `${avisosAusenciaPendentes} aguardando análise`
+          : undefined,
+    });
+  }
   if (tem(PERMISSIONS.OCORRENCIAS_READ_OWN)) {
     atalhos.push({
       href: "/disciplina/ocorrencias",

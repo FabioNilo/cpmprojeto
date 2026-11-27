@@ -18,6 +18,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   ocorrencias: "Ocorrências",
   comportamento: "Comportamento",
   reconsideracoes: "Reconsiderações",
+  ausencias: "Faltas e atrasos",
   painel: "Painel disciplinar",
   anexos: "Anexos",
   documento: "Documento",

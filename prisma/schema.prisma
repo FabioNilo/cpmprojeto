@@ -45,6 +45,7 @@ model Colegio {
   solicitacoesSenhaResponsavel SolicitacaoSenhaResponsavel[]
   notificacoesResponsavel      NotificacaoResponsavel[]
   enviosWhatsapp               EnvioWhatsapp[]
+  avisosAusencia               AvisoAusencia[]
 
   @@map("colegios")
 }
@@ -100,6 +101,8 @@ model Usuario {
   anexosEnviados                 Anexo[]                       @relation("AnexosEnviados")
   notificacoesResponsavelCriadas NotificacaoResponsavel[]      @relation("NotificacoesResponsavelCriadas")
   enviosWhatsapp                 EnvioWhatsapp[]               @relation("EnviosWhatsapp")
+
+  ausenciasAnalisadas AvisoAusencia[] @relation("AusenciasAnalisadas")
 
   @@map("usuarios")
 }
@@ -255,6 +258,7 @@ model Responsavel {
   alunos         AlunoResponsavel[]
   notificacoes   NotificacaoResponsavel[]
   enviosWhatsapp EnvioWhatsapp[]
+  avisosAusencia AvisoAusencia[]
 
   @@map("responsaveis")
 }
@@ -301,6 +305,8 @@ model Aluno {
   movimentosPontuacao MovimentoPontuacao[]
   elogios             Elogio[]
   fichasDisciplinares FichaDisciplinar[]
+
+  avisosAusencia AvisoAusencia[]
 
   @@index([ativo])
   @@map("alunos")
@@ -1104,6 +1110,7 @@ model FichaDisciplinar {
 // ---------------------------------------------------------------------------
 
 enum CategoriaAnexo {
+  AUSENCIA
   COMUNICACAO
   MANIFESTACAO
   DECISAO
@@ -1126,6 +1133,7 @@ model Anexo {
   ocorrenciaId      String?        @map("ocorrencia_id") @db.Uuid
   ocorrenciaAlunoId String?        @map("ocorrencia_aluno_id") @db.Uuid
   manifestacaoId    String?        @map("manifestacao_id") @db.Uuid
+  avisoAusenciaId   String?        @map("aviso_ausencia_id") @db.Uuid
   categoria         CategoriaAnexo @default(OUTRO)
   origem            OrigemAnexo    @default(UPLOAD)
   nomeArquivo       String         @map("nome_arquivo")
@@ -1141,11 +1149,13 @@ model Anexo {
   ocorrencia      Ocorrencia?      @relation(fields: [ocorrenciaId], references: [id])
   ocorrenciaAluno OcorrenciaAluno? @relation(fields: [ocorrenciaAlunoId], references: [id])
   manifestacao    Manifestacao?    @relation(fields: [manifestacaoId], references: [id])
+  avisoAusencia   AvisoAusencia?   @relation(fields: [avisoAusenciaId], references: [id])
   enviadoPor      Usuario          @relation("AnexosEnviados", fields: [enviadoPorId], references: [id])
 
   @@index([colegioId, createdAt])
   @@index([ocorrenciaId])
   @@index([ocorrenciaAlunoId])
+  @@index([avisoAusenciaId])
   @@map("anexos")
 }
 
@@ -1179,6 +1189,7 @@ model SequenciaNumeracao {
 enum TipoNotificacaoResponsavel {
   COMUNICACAO_DISCIPLINAR
   AVISO_ESCOLA
+  RESPOSTA_AUSENCIA
 }
 
 model NotificacaoResponsavel {
@@ -1228,4 +1239,52 @@ model EnvioWhatsapp {
   @@index([ocorrenciaAlunoId, criadoEm])
   @@index([colegioId, criadoEm])
   @@map("envios_whatsapp")
+}
+
+// ---------------------------------------------------------------------------
+// Faltas e atrasos informados pelo responsavel no portal (com motivo e
+// atestados/relatorios anexos). A escola analisa: ACEITA ou NAO_ACEITA, com
+// parecer, e o responsavel e notificado. Nao gera comunicacao disciplinar nem
+// mexe em pontuacao. O texto do responsavel nao muda depois de enviado.
+// ---------------------------------------------------------------------------
+
+enum TipoAusencia {
+  FALTA
+  ATRASO
+}
+
+enum StatusAusencia {
+  PENDENTE
+  ACEITA
+  NAO_ACEITA
+}
+
+model AvisoAusencia {
+  id             String         @id @default(uuid()) @db.Uuid
+  colegioId      String         @map("colegio_id") @db.Uuid
+  alunoId        String         @map("aluno_id") @db.Uuid
+  responsavelId  String         @map("responsavel_id") @db.Uuid
+  tipo           TipoAusencia
+  dataInicio     DateTime       @map("data_inicio") @db.Date
+  // So na falta de varios dias; nulo = um dia so.
+  dataFim        DateTime?      @map("data_fim") @db.Date
+  // So no atraso (HH:MM).
+  horaChegada    String?        @map("hora_chegada")
+  motivo         String
+  status         StatusAusencia @default(PENDENTE)
+  parecer        String?
+  analisadoPorId String?        @map("analisado_por_id") @db.Uuid
+  analisadoEm    DateTime?      @map("analisado_em")
+  criadoEm       DateTime       @default(now()) @map("criado_em")
+
+  colegio      Colegio     @relation(fields: [colegioId], references: [id])
+  aluno        Aluno       @relation(fields: [alunoId], references: [id])
+  responsavel  Responsavel @relation(fields: [responsavelId], references: [id])
+  analisadoPor Usuario?    @relation("AusenciasAnalisadas", fields: [analisadoPorId], references: [id])
+  anexos       Anexo[]
+
+  @@index([colegioId, status, criadoEm])
+  @@index([alunoId, dataInicio])
+  @@index([responsavelId, criadoEm])
+  @@map("avisos_ausencia")
 }

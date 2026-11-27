@@ -11,6 +11,7 @@ import {
   type ActionState,
 } from "@/lib/actions/action-state";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
+import { nomeSeguro } from "@/lib/storage/nome-arquivo";
 import {
   removerObjeto,
   storageConfigurado,
@@ -26,16 +27,6 @@ import {
   enviarAnexoSchema,
   TAMANHO_MAX_ANEXO,
 } from "../schemas/anexo-schemas";
-
-function nomeSeguro(nome: string): string {
-  return nome
-    .normalize("NFKD")
-    .replace(/[^\x20-\x7E]/g, "")
-    .replace(/[^\w.\- ]+/g, "_")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 120) || "arquivo";
-}
 
 export async function enviarAnexoAction(
   _previousState: ActionState,
