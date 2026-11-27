@@ -22,3 +22,6 @@ playwright-report
 docs/privado/
 # Telas capturadas para o manual (geradas com dados ficticios)
 .manual-telas/
+
+# anexos do driver de disco (dev/testes)
+/.data/

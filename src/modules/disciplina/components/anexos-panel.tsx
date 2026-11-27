@@ -150,8 +150,8 @@ export function AnexosPanel({
           </details>
         ) : (
           <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Object storage não configurado: defina SUPABASE_URL e
-            SUPABASE_SERVICE_ROLE_KEY no .env para habilitar upload.
+            Armazenamento de anexos não configurado: defina as variáveis
+            R2_* (Cloudflare R2) para habilitar o envio de arquivos.
           </p>
         )
       ) : null}

@@ -15,7 +15,7 @@ import {
   removerObjeto,
   storageConfigurado,
   uploadObjeto,
-} from "@/lib/storage/supabase-storage";
+} from "@/lib/storage/storage";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
@@ -45,7 +45,7 @@ export async function enviarAnexoAction(
 
   if (!storageConfigurado()) {
     return actionError(
-      "Object storage nao configurado (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+      "Armazenamento de anexos nao configurado (R2_*).",
     );
   }
 

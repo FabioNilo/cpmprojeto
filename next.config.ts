@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
     serverActions: {
-      bodySizeLimit: "2mb",
+      // Anexos aceitam ate 10 MB cada; o aviso de falta/atraso leva ate 3.
+      bodySizeLimit: "32mb",
     },
   },
   poweredByHeader: false,

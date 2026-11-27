@@ -1,5 +1,5 @@
 # Compose de PRODUCAO (EasyPanel). Um unico servico: a aplicacao Next.js.
-# O banco e o storage de anexos sao o Supabase (externo) -- nao ha "db" aqui.
+# O banco e o servico Postgres cpm-db do Easypanel; anexos no Cloudflare R2.
 #
 # NAO coloque valores reais abaixo. Defina cada ${VAR} na aba de variaveis
 # de ambiente do app no EasyPanel (fica criptografado, nao entra na imagem
@@ -14,12 +14,13 @@ services:
     ports:
       - "3000"
     environment:
-      # Postgres do Supabase, session pooler porta 5432 (NAO 6543 -- o
-      # transaction pooler quebra $transaction interativa que o app usa).
       DATABASE_URL: ${DATABASE_URL}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-cpm_session}
       NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Sistema Disciplinar CPM}
-      # Supabase Storage (anexos disciplinares - D10).
-      SUPABASE_URL: ${SUPABASE_URL}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
-      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-anexos-disciplina}
+      # Anexos no Cloudflare R2 (bucket privado).
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET: ${R2_BUCKET:-cpm-anexos}
+      # Endereco publico (link do portal nas mensagens de WhatsApp).
+      APP_URL: ${APP_URL}

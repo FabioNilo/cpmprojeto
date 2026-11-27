@@ -23,7 +23,7 @@ import { getOcorrencia } from "@/modules/disciplina/queries/get-ocorrencia";
 import { getResumoPontuacao } from "@/modules/disciplina/queries/get-resumo-pontuacao";
 import { listAnexosDaOcorrencia } from "@/modules/disciplina/queries/list-anexos";
 import { listOpcoesAnalise } from "@/modules/disciplina/queries/list-opcoes-analise";
-import { storageConfigurado } from "@/lib/storage/supabase-storage";
+import { storageConfigurado } from "@/lib/storage/storage";
 import {
   podeArquivarOcorrencia,
   podeEditarOcorrencia,

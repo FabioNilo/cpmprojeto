@@ -2,7 +2,22 @@
 
 > **Desde 11/11/2026 o banco roda na própria VPS** (seção 0). As seções 1–8
 > abaixo descrevem a fase anterior, com o banco no Supabase, e ficam como
-> histórico. Os **anexos continuam no Supabase Storage**.
+> histórico. O projeto Supabase foi removido; os **anexos passaram para o
+> Cloudflare R2** (seção 0.1).
+
+## 0.1 Anexos no Cloudflare R2 (desde 27/11/2026)
+
+1. No painel da Cloudflare → R2: criar o bucket **privado** `cpm-anexos`.
+2. R2 → *Manage API tokens* → token **Object Read & Write** restrito a esse
+   bucket. Guardar Access Key ID, Secret e o Account ID.
+3. No serviço `cpm` do Easypanel (aba Environment), cadastrar:
+   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+   `R2_BUCKET=cpm-anexos` e `APP_URL=https://<domínio do sistema>` (usado no
+   link das mensagens de WhatsApp). Remover as antigas `SUPABASE_*`.
+4. Refazer o deploy e testar o envio e o download de um anexo.
+
+Sem as variáveis `R2_*`, em produção o upload fica desabilitado (a tela avisa).
+Em desenvolvimento os arquivos vão para `./.data/anexos` (driver de disco).
 
 ## 0. Situação atual (11/11/2026)
 
