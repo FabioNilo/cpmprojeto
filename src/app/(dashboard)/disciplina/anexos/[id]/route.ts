@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { prisma } from "@/db/prisma";
 import { urlAssinada } from "@/lib/storage/storage";
+import { filtroAnexoLegivel } from "@/modules/disciplina/services/escopo-acesso";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
 
@@ -14,13 +15,12 @@ export async function GET(
   const context = await requireAnyPermission([
     PERMISSIONS.OCORRENCIAS_READ_OWN,
     PERMISSIONS.OCORRENCIAS_READ_SCHOOL,
-    PERMISSIONS.ANEXOS_MANAGE,
     PERMISSIONS.AUSENCIAS_READ,
   ]);
   const { id } = await params;
 
   const anexo = await prisma.anexo.findFirst({
-    where: { id, colegioId: context.colegioId, removidoEm: null },
+    where: { id, removidoEm: null, ...filtroAnexoLegivel(context) },
     select: { storagePath: true, contentType: true, nomeArquivo: true },
   });
   if (!anexo) {

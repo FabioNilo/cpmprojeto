@@ -66,67 +66,7 @@ function base(
   };
 }
 
-// --- COMUNICACAO ---------------------------------------------------------------
-
-// Uma Comunicacao impressa = um numero = um aluno, sempre. Quando o mesmo
-// fato envolve varios alunos, cada um gera seu proprio registro de
-// OcorrenciaAluno com numero proprio (numeracao-service.ts) e, portanto, seu
-// proprio documento - mesmo que o registro no sistema tenha sido feito de
-// uma so vez. Isso vale tanto para comunicacao disciplinar quanto, pelo
-// mesmo raciocinio, para elogio (ver modeloElogio abaixo).
-export type DadosComunicacao = {
-  unidade: string;
-  numeroProcesso?: string | null;
-  tipo: string;
-  materia?: string | null;
-  dataOcorrencia: string | Date;
-  local?: string | null;
-  comunicante: string;
-  comunicantePosto?: string | null;
-  aluno: string;
-  matricula?: string | null;
-  serie?: string | null;
-  turma?: string | null;
-  descricao: string;
-};
-
-export function modeloComunicacao(d: DadosComunicacao): DocumentoSpec {
-  return {
-    ...base(d.unidade, TITULO_DOCUMENTO.COMUNICACAO, [
-      "Corpo Discente / Pelotão de Alunos",
-    ]),
-    numero: d.numeroProcesso ?? undefined,
-    campos: [
-      {
-        rotulo: "Do(a)",
-        valor: nomeComPosto(d.comunicante, d.comunicantePosto),
-      },
-      { rotulo: "Disciplinar", valor: d.materia ?? "-" },
-      { rotulo: "Ao", valor: "Chefe do Corpo de Alunos" },
-      { rotulo: "Data do fato", valor: dataBR(d.dataOcorrencia) },
-      { rotulo: "Local", valor: d.local ?? "-" },
-      {
-        rotulo: "Aluno",
-        valor: `${d.aluno}${d.matricula ? ` (mat. ${d.matricula})` : ""}`,
-      },
-      {
-        rotulo: "Série/Turma",
-        valor: `${d.serie ?? "-"}${d.turma ? ` / Turma ${d.turma}` : ""}`,
-      },
-    ],
-    paragrafos: [
-      `Comunico a V. Sa. que o(a) aluno(a) acima identificado(a) praticou, na data indicada, o fato disciplinar a seguir descrito, que deverá ser averiguado pela autoridade competente. A presente comunicação registra um fato e não implica, por si só, o reconhecimento de transgressão ou a aplicação de sanção.`,
-      `RELATO: ${d.descricao}`,
-      "Fica assegurado ao aluno e ao seu responsável o direito ao contraditório e à ampla defesa, com prazo para manifestação e ciência na forma do Regimento Escolar dos Colégios da Polícia Militar da Bahia.",
-    ],
-    assinaturas: [
-      {
-        nome: nomeComPosto(d.comunicante, d.comunicantePosto),
-        cargo: "Comunicante",
-      },
-    ],
-  };
-}
+// --- COMUNICACAO: layout proprio, ver src/lib/pdf/comunicacao-documento.ts ---
 
 // --- TERMO DE CIENCIA --------------------------------------------------------
 

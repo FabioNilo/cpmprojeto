@@ -13,7 +13,8 @@ describe("manifestacao-rules", () => {
   it("permite manifestar so com ocorrencia aberta e processo pendente", () => {
     expect(podeManifestar("EM_AVERIGUACAO", "PENDENTE")).toBe(true);
     expect(podeManifestar("AGUARDANDO_CIENCIA", "PENDENTE")).toBe(true);
-    expect(podeManifestar("EM_ANALISE", "PENDENTE")).toBe(false);
+    expect(podeManifestar("EM_ANALISE", "PENDENTE")).toBe(true);
+    expect(podeManifestar("EM_ANALISE", "PROCEDENTE")).toBe(false);
     expect(podeManifestar("EM_AVERIGUACAO", "JUSTIFICADO")).toBe(false);
     expect(podeManifestar("ENCERRADA", "PENDENTE")).toBe(false);
   });

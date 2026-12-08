@@ -106,16 +106,22 @@ export default async function OcorrenciasPage({
       eyebrow="Disciplina"
       title="Ocorrências"
     >
-      {podeCriar ? (
-        <div className="mb-4">
+      <div className="mb-4 flex flex-wrap gap-3">
+        {podeCriar ? (
           <Link
             className="inline-flex h-10 items-center rounded-md bg-navy-900 px-4 text-sm font-semibold text-white hover:bg-navy-800"
             href="/disciplina/ocorrencias/nova"
           >
             Nova comunicação
           </Link>
-        </div>
-      ) : null}
+        ) : null}
+        <Link
+          className="inline-flex h-10 items-center rounded-md border border-navy-900 bg-white px-4 text-sm font-semibold text-navy-900 hover:bg-slate-50"
+          href="/disciplina/ocorrencias/imprimir"
+        >
+          Imprimir várias
+        </Link>
+      </div>
       {status || temPeriodo ? (
         <p className="mb-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
           Filtro:

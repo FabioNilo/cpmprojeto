@@ -1,10 +1,8 @@
 import "server-only";
 
 import { prisma } from "@/db/prisma";
-import { parseTurmaNome } from "@/modules/turmas/services/turma-nome";
 
 import {
-  modeloComunicacao,
   modeloDecisao,
   modeloDespachoReconsideracao,
   modeloElogio,
@@ -13,66 +11,6 @@ import {
   modeloTermoCiencia,
 } from "../services/modelos-documento";
 import { construirResumoFad, type ResumoFadConteudo } from "../services/fad-resumo";
-
-// Um numero, um aluno: a comunicacao impressa e sempre a de UM processo
-// (OcorrenciaAluno), mesmo quando o fato foi registrado para varios alunos
-// de uma so vez. Ver modelos-documento.ts.
-export async function specComunicacao(
-  ocorrenciaAlunoId: string,
-  colegioId: string,
-) {
-  const p = await prisma.ocorrenciaAluno.findFirst({
-    where: { id: ocorrenciaAlunoId, ocorrencia: { colegioId } },
-    select: {
-      alunoId: true,
-      numeroProcesso: true,
-      aluno: {
-        select: {
-          nome: true,
-          matriculaGeral: true,
-          matriculas: {
-            where: { colegioId, ativa: true },
-            select: { turma: { select: { nome: true } } },
-            take: 1,
-          },
-        },
-      },
-      ocorrencia: {
-        select: {
-          tipo: true,
-          materia: true,
-          dataOcorrencia: true,
-          local: true,
-          descricao: true,
-          comunicante: { select: { nome: true, posto: true } },
-          colegio: { select: { nome: true } },
-        },
-      },
-    },
-  });
-  if (!p) return null;
-
-  const turmaNome = p.aluno.matriculas[0]?.turma.nome ?? null;
-  const { serie, sala } = turmaNome
-    ? parseTurmaNome(turmaNome)
-    : { serie: null, sala: null };
-
-  return modeloComunicacao({
-    unidade: p.ocorrencia.colegio.nome,
-    numeroProcesso: p.numeroProcesso,
-    tipo: p.ocorrencia.tipo,
-    materia: p.ocorrencia.materia,
-    dataOcorrencia: p.ocorrencia.dataOcorrencia,
-    local: p.ocorrencia.local,
-    comunicante: p.ocorrencia.comunicante.nome,
-    comunicantePosto: p.ocorrencia.comunicante.posto,
-    aluno: p.aluno.nome,
-    matricula: p.aluno.matriculaGeral,
-    serie,
-    turma: sala,
-    descricao: p.ocorrencia.descricao,
-  });
-}
 
 export async function specElogio(elogioId: string, colegioId: string) {
   const e = await prisma.elogio.findFirst({

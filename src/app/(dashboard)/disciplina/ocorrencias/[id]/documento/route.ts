@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 
+import { prisma } from "@/db/prisma";
+import { renderizarComunicacoes } from "@/lib/pdf/comunicacao-documento";
 import { renderizarDocumentoPM } from "@/lib/pdf/pm-documento";
+import { carregarComunicacoes } from "@/modules/disciplina/queries/comunicacoes-impressao";
 import {
-  specComunicacao,
   specDecisao,
   specDespacho,
   specParecer,
   specPortaria,
   specTermoCiencia,
 } from "@/modules/disciplina/queries/get-dados-documento";
+import { escopoOcorrencia } from "@/modules/disciplina/services/escopo-acesso";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
 
@@ -27,22 +30,33 @@ export async function GET(
   const tipo = sp.get("tipo") ?? "";
   const colegioId = context.colegioId;
 
+  // Cada documento so sai para quem enxerga a ocorrencia dele.
+  const escopo = escopoOcorrencia(context);
+  const processoId = sp.get("processoId") ?? "";
+
+  if (tipo === "COMUNICACAO") {
+    const dados = await carregarComunicacoes([processoId], escopo);
+    if (dados.length === 0) {
+      return new NextResponse("Documento indisponivel.", { status: 404 });
+    }
+    return respostaPdf(await renderizarComunicacoes(dados), "comunicacao");
+  }
+
+  if (!(await podeVerOrigem(tipo, sp, escopo))) {
+    return new NextResponse("Documento indisponivel.", { status: 404 });
+  }
+
   let spec = null;
   switch (tipo) {
-    case "COMUNICACAO":
-      // Um numero, um aluno: sempre o processo (OcorrenciaAluno), nunca a
-      // ocorrencia inteira - ver modelos-documento.ts.
-      spec = await specComunicacao(sp.get("processoId") ?? "", colegioId);
-      break;
     case "TERMO_CIENCIA":
       spec = await specTermoCiencia(
-        sp.get("processoId") ?? "",
+        processoId,
         colegioId,
         sp.get("alvo") === "DECISAO" ? "DECISAO" : "OCORRENCIA",
       );
       break;
     case "DECISAO":
-      spec = await specDecisao(sp.get("processoId") ?? "", colegioId);
+      spec = await specDecisao(processoId, colegioId);
       break;
     case "DESPACHO_RECONSIDERACAO":
       spec = await specDespacho(sp.get("reconsideracaoId") ?? "", colegioId);
@@ -61,14 +75,53 @@ export async function GET(
     return new NextResponse("Documento indisponivel.", { status: 404 });
   }
 
-  const bytes = await renderizarDocumentoPM(spec);
-  const corpo = bytes.slice().buffer as ArrayBuffer;
+  return respostaPdf(await renderizarDocumentoPM(spec), tipo.toLowerCase());
+}
 
-  return new NextResponse(corpo, {
+function respostaPdf(bytes: Uint8Array, nome: string) {
+  return new NextResponse(bytes.slice().buffer as ArrayBuffer, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${tipo.toLowerCase()}.pdf"`,
+      "Content-Disposition": `inline; filename="${nome}.pdf"`,
       "Cache-Control": "no-store",
     },
   });
+}
+
+async function podeVerOrigem(
+  tipo: string,
+  sp: URLSearchParams,
+  escopo: ReturnType<typeof escopoOcorrencia>,
+): Promise<boolean> {
+  const noEscopo = { ocorrenciaAluno: { ocorrencia: escopo } };
+  switch (tipo) {
+    case "TERMO_CIENCIA":
+    case "DECISAO":
+      return (
+        (await prisma.ocorrenciaAluno.count({
+          where: { id: sp.get("processoId") ?? "", ocorrencia: escopo },
+        })) > 0
+      );
+    case "DESPACHO_RECONSIDERACAO":
+      return (
+        (await prisma.reconsideracao.count({
+          where: { id: sp.get("reconsideracaoId") ?? "", ...noEscopo },
+        })) > 0
+      );
+    case "PORTARIA_AFASTAMENTO":
+      return (
+        (await prisma.afastamentoCautelar.count({
+          where: { id: sp.get("afastamentoId") ?? "", ...noEscopo },
+        })) > 0
+      );
+    case "PARECER_CONSELHO":
+      return (
+        (await prisma.conselhoDisciplinar.count({
+          where: { id: sp.get("conselhoId") ?? "", ...noEscopo },
+        })) > 0
+      );
+    default:
+      // Tipo desconhecido: o switch principal responde 400.
+      return true;
+  }
 }
