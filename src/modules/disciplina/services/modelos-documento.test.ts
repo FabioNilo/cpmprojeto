@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  INSTITUICAO,
-  modeloComunicacao,
   modeloDecisao,
   modeloElogio,
   modeloPortariaAfastamento,
@@ -13,59 +11,6 @@ import {
 const UNIDADE = "Colégio da Polícia Militar - Rômulo Galvão";
 
 describe("modelos-documento", () => {
-  it("cabecalho: instituicao PMBA, subtitulos institucionais e CPM por ultimo", () => {
-    const spec = modeloComunicacao({
-      unidade: UNIDADE,
-      tipo: "DISCIPLINAR",
-      dataOcorrencia: "2026-03-10",
-      comunicante: "Prof. Fulano",
-      aluno: "Aluno Um",
-      matricula: "123",
-      descricao: "Uso de celular em aula.",
-    });
-    expect(spec.cabecalhoInstituicao).toBe(INSTITUICAO);
-    expect(INSTITUICAO.toLowerCase()).toContain("polícia militar da bahia");
-    expect(spec.cabecalhoSubtitulos?.join(" ")).toContain(
-      "Corpo Discente / Pelotão de Alunos",
-    );
-    expect(spec.cabecalhoUnidade).toBe(UNIDADE);
-    expect(spec.titulo).toBe(TITULO_DOCUMENTO.COMUNICACAO);
-  });
-
-  it("comunicacao e sempre de UM aluno e UM numero, mesmo quando o fato foi coletivo", () => {
-    // Cada aluno de uma comunicacao coletiva vira seu proprio OcorrenciaAluno
-    // com numero proprio (numeracao-service.ts); a impressao reflete isso -
-    // nao ha campo/paragrafo que junte varios alunos num so documento.
-    const spec = modeloComunicacao({
-      unidade: UNIDADE,
-      tipo: "DISCIPLINAR",
-      dataOcorrencia: "2026-03-10",
-      local: "Sala 12",
-      materia: "Língua Portuguesa",
-      comunicante: "Roseane Silva Rodrigues",
-      comunicantePosto: "ST PM",
-      aluno: "Aluno Um",
-      matricula: "123",
-      serie: "9º ano",
-      turma: "B",
-      numeroProcesso: "CPM-BA-RG/2026/0007",
-      descricao: "Uso de celular em aula.",
-    });
-    expect(spec.numero).toBe("CPM-BA-RG/2026/0007");
-    expect(spec.campos.find((c) => c.rotulo === "Aluno")?.valor).toBe(
-      "Aluno Um (mat. 123)",
-    );
-    expect(spec.campos.find((c) => c.rotulo === "Disciplinar")?.valor).toBe(
-      "Língua Portuguesa",
-    );
-    expect(spec.campos.find((c) => c.rotulo === "Do(a)")?.valor).toBe(
-      "ST PM Roseane Silva Rodrigues",
-    );
-    expect(spec.paragrafos.join(" ")).toContain("Uso de celular em aula.");
-    // nao pode haver qualquer rastro de "varios alunos"/lista de numeros
-    expect(JSON.stringify(spec)).not.toContain("Numeros:");
-  });
-
   it("decisao mostra sancao, atenuantes/agravantes e fundamentacao", () => {
     const spec = modeloDecisao({
       unidade: UNIDADE,

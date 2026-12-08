@@ -22,6 +22,10 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 
 import {
+  escopoOcorrencia,
+  filtroAnexoRemovivel,
+} from "../services/escopo-acesso";
+import {
   anexoIdSchema,
   CONTENT_TYPES_PERMITIDOS,
   enviarAnexoSchema,
@@ -61,13 +65,14 @@ export async function enviarAnexoAction(
   }
 
   try {
-    // Escopo: a ocorrencia/processo tem que ser do colegio ativo.
+    // Escopo: sem leitura da escola, so nas comunicacoes do proprio usuario.
+    const escopo = escopoOcorrencia(context);
     let ocorrenciaId = parsed.data.ocorrenciaId ?? null;
     if (parsed.data.ocorrenciaAlunoId) {
       const processo = await prisma.ocorrenciaAluno.findFirst({
         where: {
           id: parsed.data.ocorrenciaAlunoId,
-          ocorrencia: { colegioId: context.colegioId },
+          ocorrencia: escopo,
         },
         select: { ocorrenciaId: true },
       });
@@ -77,12 +82,14 @@ export async function enviarAnexoAction(
       ocorrenciaId = processo.ocorrenciaId;
     } else if (ocorrenciaId) {
       const ocorrencia = await prisma.ocorrencia.findFirst({
-        where: { id: ocorrenciaId, colegioId: context.colegioId },
+        where: { id: ocorrenciaId, ...escopo },
         select: { id: true },
       });
       if (!ocorrencia) {
         return actionError("Ocorrencia nao encontrada no colegio ativo.");
       }
+    } else if (!context.permissoes.includes(PERMISSIONS.OCORRENCIAS_READ_SCHOOL)) {
+      return actionError("Informe a ocorrencia do anexo.");
     }
 
     const buffer = await arquivo.arrayBuffer();
@@ -151,8 +158,8 @@ export async function removerAnexoAction(
     const anexo = await prisma.anexo.findFirst({
       where: {
         id: parsed.data.anexoId,
-        colegioId: context.colegioId,
         removidoEm: null,
+        ...filtroAnexoRemovivel(context),
       },
       select: { id: true, storagePath: true, ocorrenciaId: true },
     });

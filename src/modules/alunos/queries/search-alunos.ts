@@ -27,7 +27,7 @@ export type AlunoResultado = {
   vinculoStatus: "ATIVO" | "TRANSFERIDO" | "ENCERRADO" | null;
 };
 
-function turmaWhere(
+export function turmaWhere(
   colegioId: string,
   serie?: string,
   sala?: string,

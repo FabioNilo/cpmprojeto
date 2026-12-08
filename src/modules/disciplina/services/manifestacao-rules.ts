@@ -10,6 +10,9 @@ const OCORRENCIA_ABERTA_MANIFESTACAO: readonly StatusOcorrencia[] = [
   "EM_AVERIGUACAO",
   "AGUARDANDO_MANIFESTACAO",
   "AGUARDANDO_CIENCIA",
+  // Registrar a ciencia leva a ocorrencia a EM_ANALISE; o contraditorio segue
+  // aberto enquanto o processo do aluno estiver PENDENTE.
+  "EM_ANALISE",
 ];
 
 const PROCESSO_ABERTO: readonly StatusProcessoAluno[] = ["PENDENTE"];
@@ -32,10 +35,7 @@ export function podeConfirmarCiencia(
   if (jaTemCiencia) {
     return false;
   }
-  return (
-    OCORRENCIA_ABERTA_MANIFESTACAO.includes(statusOcorrencia) ||
-    statusOcorrencia === "EM_ANALISE"
-  );
+  return OCORRENCIA_ABERTA_MANIFESTACAO.includes(statusOcorrencia);
 }
 
 export function podeAvaliarManifestacao(
