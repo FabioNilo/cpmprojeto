@@ -22,7 +22,6 @@ import {
 } from "../schemas/reconsideracao-schemas";
 import { proximoNumero } from "../services/numeracao-service";
 import {
-  valorMovimentoCompensatorio,
   valorMovimentoSancao,
 } from "../services/pontuacao";
 import { formatarNumeroPublicacao } from "../services/sancao-rules";
@@ -37,6 +36,8 @@ import {
   prazoFinalReconsideracao,
   type CompetenciaReconsideracao,
 } from "../services/reconsideracao-rules";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { ajustarPontosDaSancao } from "../services/efeito-pontos";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -58,6 +59,7 @@ export async function solicitarReconsideracaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { sancaoId: parsed.data.sancaoId });
       const sancao = await tx.sancao.findFirst({
         where: {
           id: parsed.data.sancaoId,
@@ -84,7 +86,7 @@ export async function solicitarReconsideracaoAction(
       }
       if (
         !context.permissoes.includes(PERMISSIONS.OCORRENCIAS_READ_SCHOOL) &&
-        !(await ehResponsavelDaSancao(context.usuarioId, sancao.id))
+        !(await ehResponsavelDaSancao(context.usuarioId, sancao.id, tx))
       ) {
         throw new Error("SEM_ACESSO");
       }
@@ -124,17 +126,15 @@ export async function solicitarReconsideracaoAction(
             registradoPorId: context.usuarioId,
           },
         });
-        await tx.movimentoPontuacao.create({
-          data: {
-            alunoId: sancao.ocorrenciaAluno.alunoId,
-            colegioId: context.colegioId,
-            tipo: "AJUSTE_ADMINISTRATIVO",
-            valor: valorMovimentoCompensatorio(Number(sancao.impactoPontos)),
-            origemTipo: "sancao_suspensao",
-            origemId: sancao.id,
-            descricao: `Suspensão de efeitos da sanção ${sancao.tipoSancaoCodigo} (reconsideração pendente)`,
-            registradoPorId: context.usuarioId,
-          },
+        await ajustarPontosDaSancao(tx, {
+          sancaoId: sancao.id,
+          alunoId: sancao.ocorrenciaAluno.alunoId,
+          colegioId: context.colegioId,
+          impactoPontos: Number(sancao.impactoPontos),
+          valendo: false,
+          origemTipo: "sancao_suspensao",
+          descricao: `Suspensão de efeitos da sanção ${sancao.tipoSancaoCodigo} (reconsideração pendente)`,
+          registradoPorId: context.usuarioId,
         });
       }
 
@@ -200,6 +200,7 @@ export async function decidirReconsideracaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { reconsideracaoId: parsed.data.reconsideracaoId });
       const reconsideracao = await tx.reconsideracao.findFirst({
         where: {
           id: parsed.data.reconsideracaoId,
@@ -221,6 +222,7 @@ export async function decidirReconsideracaoAction(
             select: {
               id: true,
               status: true,
+              cumpridaEm: true,
               dias: true,
               impactoPontos: true,
               tipoSancaoCodigo: true,
@@ -270,6 +272,13 @@ export async function decidirReconsideracaoAction(
       const ordemAtual =
         ordemPorCodigo.get(reconsideracao.sancao.tipoSancaoCodigo) ?? 0;
 
+      // A sancao pode ter sido anulada ou retomada enquanto o pedido estava
+      // pendente.
+      const situacao = reconsideracao.sancao.status;
+      if (situacao === "ANULADA" && deferir && parsed.data.novoTipoSancaoCodigo) {
+        throw new Error("SANCAO_JA_ANULADA");
+      }
+
       let novaSancaoId: string | null = null;
       if (deferir && parsed.data.novoTipoSancaoCodigo) {
         const novoTipo = tiposSancao.find(
@@ -303,7 +312,7 @@ export async function decidirReconsideracaoAction(
         seqDespacho,
       );
 
-      if (deferir) {
+      if (deferir && situacao !== "ANULADA") {
         // A sancao original e anulada; os efeitos ja estavam suspensos.
         await tx.sancao.update({
           where: { id: reconsideracao.sancaoId },
@@ -316,6 +325,17 @@ export async function decidirReconsideracaoAction(
             motivo: "Reconsideração deferida",
             registradoPorId: context.usuarioId,
           },
+        });
+        // Os efeitos podem ter sido retomados enquanto o pedido esperava.
+        await ajustarPontosDaSancao(tx, {
+          sancaoId: reconsideracao.sancaoId,
+          alunoId: reconsideracao.ocorrenciaAluno.alunoId,
+          colegioId: context.colegioId,
+          impactoPontos: Number(reconsideracao.sancao.impactoPontos),
+          valendo: false,
+          origemTipo: "sancao_anulacao",
+          descricao: `Anulação da sanção ${reconsideracao.sancao.tipoSancaoCodigo} (reconsideração deferida)`,
+          registradoPorId: context.usuarioId,
         });
 
         if (parsed.data.novoTipoSancaoCodigo) {
@@ -366,11 +386,13 @@ export async function decidirReconsideracaoAction(
           });
           novaSancaoId = nova.id;
         }
-      } else {
+      } else if (!deferir && situacao === "SUSPENSA") {
         // Indeferida: retomar os efeitos da sancao original.
         await tx.sancao.update({
           where: { id: reconsideracao.sancaoId },
-          data: { status: "ATIVA" },
+          data: {
+            status: reconsideracao.sancao.cumpridaEm ? "CUMPRIDA" : "ATIVA",
+          },
         });
         await tx.modificacaoSancao.create({
           data: {
@@ -380,19 +402,15 @@ export async function decidirReconsideracaoAction(
             registradoPorId: context.usuarioId,
           },
         });
-        await tx.movimentoPontuacao.create({
-          data: {
-            alunoId: reconsideracao.ocorrenciaAluno.alunoId,
-            colegioId: context.colegioId,
-            tipo: "AJUSTE_ADMINISTRATIVO",
-            valor: valorMovimentoSancao(
-              Number(reconsideracao.sancao.impactoPontos),
-            ),
-            origemTipo: "sancao_retomada",
-            origemId: reconsideracao.sancaoId,
-            descricao: `Retomada de efeitos da sanção ${reconsideracao.sancao.tipoSancaoCodigo} (reconsideração indeferida)`,
-            registradoPorId: context.usuarioId,
-          },
+        await ajustarPontosDaSancao(tx, {
+          sancaoId: reconsideracao.sancaoId,
+          alunoId: reconsideracao.ocorrenciaAluno.alunoId,
+          colegioId: context.colegioId,
+          impactoPontos: Number(reconsideracao.sancao.impactoPontos),
+          valendo: true,
+          origemTipo: "sancao_retomada",
+          descricao: `Retomada de efeitos da sanção ${reconsideracao.sancao.tipoSancaoCodigo} (reconsideração indeferida)`,
+          registradoPorId: context.usuarioId,
         });
       }
 
@@ -452,13 +470,15 @@ function mapErro(error: unknown): ActionState {
     SEM_ACESSO: "Você não tem acesso a esta sanção.",
     RECONSIDERACAO_NAO_ENCONTRADA: "Reconsideração não encontrada.",
     RECONSIDERACAO_INDISPONIVEL:
-      "Já existe reconsideração pendente ou a sanção não permite.",
+      "Já existe reconsideração pendente, o pedido já foi decidido ou a sanção não permite. Outra pessoa pode ter acabado de alterar; atualize a página.",
     FORA_DO_PRAZO: "O prazo de 15 dias para reconsideração expirou.",
     NATUREZA_INDEFINIDA: "A decisão não tem natureza apurada.",
     SEM_COMPETENCIA:
       "Seu perfil não tem competência para decidir esta reconsideração (anexo A, seção 12).",
     SANCAO_INVALIDA: "Tipo de sanção inválido.",
     AGRAVA_SANCAO: "A decisão do recurso não pode agravar a sanção.",
+    SANCAO_JA_ANULADA:
+      "A sanção já foi anulada: não é possível aplicar outra por este pedido.",
   };
   if (error instanceof Error && mensagens[error.message]) {
     return actionError(mensagens[error.message]);

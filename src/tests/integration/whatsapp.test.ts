@@ -86,7 +86,7 @@ async function cenario(opcoes: { numero?: string | null; telefone?: string } = {
       ocorrenciaId: ocorrencia.id,
       alunoId: aluno.id,
       ordem: 1,
-      numeroProcesso: opcoes.numero === undefined ? "WA-2026-1" : opcoes.numero,
+      numeroProcesso: opcoes.numero === undefined ? `WA-2026-${aluno.id}` : opcoes.numero,
     },
   });
   return { colegio, gestor, responsavel, outro, processo };

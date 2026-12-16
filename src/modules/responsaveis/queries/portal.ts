@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import "server-only";
 
 import { prisma } from "@/db/prisma";
@@ -139,8 +140,9 @@ export async function getProcessoDoFilho(
 export async function ehResponsavelDoProcesso(
   usuarioId: string,
   ocorrenciaAlunoId: string,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<boolean> {
-  const n = await prisma.ocorrenciaAluno.count({
+  const n = await db.ocorrenciaAluno.count({
     where: {
       id: ocorrenciaAlunoId,
       aluno: { responsaveis: { some: { responsavel: { usuarioId } } } },
@@ -152,8 +154,9 @@ export async function ehResponsavelDoProcesso(
 export async function ehResponsavelDaSancao(
   usuarioId: string,
   sancaoId: string,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<boolean> {
-  const n = await prisma.sancao.count({
+  const n = await db.sancao.count({
     where: {
       id: sancaoId,
       ocorrenciaAluno: {

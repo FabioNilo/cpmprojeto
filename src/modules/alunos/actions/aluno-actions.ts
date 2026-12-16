@@ -20,6 +20,7 @@ import {
   updateAlunoSchema,
   updateAlunoVinculoStatusSchema,
 } from "../schemas/aluno-schema";
+import { travarAluno } from "@/modules/disciplina/services/trava-ocorrencia";
 
 export async function createAlunoAction(
   _previousState: ActionState,
@@ -169,15 +170,16 @@ export async function updateAlunoVinculoStatusAction(
 
   const dataSaida = parsed.data.status === "ATIVO" ? null : new Date();
 
-  const vinculo = await prisma.alunoVinculoColegio.update({
-    where: {
-      id: parsed.data.vinculoId,
-      colegioId: context.colegioId,
-    },
-    data: {
-      status: parsed.data.status,
-      dataSaida,
-    },
+  const vinculo = await prisma.$transaction(async (tx) => {
+    const atual = await tx.alunoVinculoColegio.findFirstOrThrow({
+      where: { id: parsed.data.vinculoId, colegioId: context.colegioId },
+      select: { id: true, alunoId: true },
+    });
+    await travarAluno(tx, atual.alunoId);
+    return tx.alunoVinculoColegio.update({
+      where: { id: atual.id },
+      data: { status: parsed.data.status, dataSaida },
+    });
   });
 
   await registerAudit({
@@ -305,6 +307,7 @@ export async function transferAlunoAction(
   try {
     const metadata = await getRequestMetadata();
     const result = await prisma.$transaction(async (tx) => {
+      await travarAluno(tx, parsed.data.alunoId);
       const vinculoOrigem = await tx.alunoVinculoColegio.findFirst({
         where: {
           alunoId: parsed.data.alunoId,

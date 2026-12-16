@@ -1,6 +1,6 @@
 ﻿# ADR-0001: Concorrência nas ações disciplinares e numeração
 
-**Status:** Aceito em parte (2026-12-16): envio e ano da numeração na Fase 1; o restante, na Fase 2
+**Status:** Aceito (2026-12-16): envio na Fase 1, o restante na Fase 2
 
 ## Contexto
 
@@ -36,3 +36,17 @@ rascunho geraram dois registros de auditoria, números 0001 e 0002, e o 0001 fic
 Ações sobre o mesmo registro passam a ser enfileiradas (milissegundos). A segunda pessoa
 precisa ver "já foi feito por outra pessoa, atualize a tela". A migration exige conferir
 antes se já há duplicados: ela roda na subida do contêiner e, se falhar, o app não sobe.
+
+## Como ficou na Fase 2
+
+- Em vez de um `updateMany` condicional em cada ação, todas travam primeiro a linha da
+  ocorrência (`services/trava-ocorrencia.ts`) e só então leem e gravam. É um padrão só,
+  fácil de conferir: **ação nova que muda um processo começa pela trava**.
+- Transferência, ajuste, elogio e ficha travam a linha do aluno.
+- Ajuste e elogio idênticos, da mesma pessoa, em menos de 60 s são recusados.
+- Índices únicos na migration `20261216150000`. Antes de publicar, rodar
+  `docs/sql/previa-duplicidades.sql`.
+
+### Ficou em aberto
+- Várias sindicâncias, conselhos ou afastamentos abertos para o mesmo caso: *a confirmar*.
+- Reativar aluno num colégio sem olhar o vínculo ativo em outro: *a confirmar*.

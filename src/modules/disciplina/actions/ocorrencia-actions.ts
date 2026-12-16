@@ -39,6 +39,7 @@ import {
   gravarNumerosProcessos,
   proximosNumeros,
 } from "../services/numeracao-service";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 const CAMINHO = "/disciplina/ocorrencias";
 
@@ -176,6 +177,7 @@ export async function updateOcorrenciaAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaId: parsed.data.id });
       const atual = await tx.ocorrencia.findFirst({
         where: { id: parsed.data.id, colegioId: context.colegioId },
         select: {
@@ -246,6 +248,7 @@ export async function enviarOcorrenciaAction(formData: FormData): Promise<void> 
 
   const metadata = await getRequestMetadata();
   await prisma.$transaction(async (tx) => {
+    await travarOcorrencia(tx, { ocorrenciaId: parsed.data.id });
     const ocorrencia = await tx.ocorrencia.findFirst({
       where: { id: parsed.data.id, colegioId: context.colegioId },
       select: {
@@ -397,28 +400,35 @@ export async function iniciarAveriguacaoAction(
     return;
   }
 
-  const ocorrencia = await prisma.ocorrencia.findFirst({
-    where: { id: parsed.data.id, colegioId: context.colegioId },
-    select: { id: true, status: true },
-  });
+  const metadata = await getRequestMetadata();
+  await prisma.$transaction(async (tx) => {
+    await travarOcorrencia(tx, { ocorrenciaId: parsed.data.id });
+    const ocorrencia = await tx.ocorrencia.findFirst({
+      where: { id: parsed.data.id, colegioId: context.colegioId },
+      select: { id: true, status: true },
+    });
 
-  if (!ocorrencia || !podeIniciarAveriguacao(ocorrencia.status)) {
-    return;
-  }
+    if (!ocorrencia || !podeIniciarAveriguacao(ocorrencia.status)) {
+      return;
+    }
 
-  await prisma.ocorrencia.update({
-    where: { id: ocorrencia.id },
-    data: { status: "EM_AVERIGUACAO" },
-  });
+    await tx.ocorrencia.update({
+      where: { id: ocorrencia.id },
+      data: { status: "EM_AVERIGUACAO" },
+    });
 
-  await registerAudit({
-    usuarioId: context.usuarioId,
-    colegioId: context.colegioId,
-    acao: "AVERIGUACAO_OCORRENCIA",
-    entidade: "ocorrencias",
-    entidadeId: ocorrencia.id,
-    dadosNovos: { status: "EM_AVERIGUACAO" },
-    metadata: await getRequestMetadata(),
+    await registerAudit(
+      {
+        usuarioId: context.usuarioId,
+        colegioId: context.colegioId,
+        acao: "AVERIGUACAO_OCORRENCIA",
+        entidade: "ocorrencias",
+        entidadeId: ocorrencia.id,
+        dadosNovos: { status: "EM_AVERIGUACAO" },
+        metadata,
+      },
+      tx,
+    );
   });
 
   revalidatePath(`${CAMINHO}/${parsed.data.id}`);
@@ -441,6 +451,7 @@ export async function arquivarOcorrenciaAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaId: parsed.data.id });
       const ocorrencia = await tx.ocorrencia.findFirst({
         where: { id: parsed.data.id, colegioId: context.colegioId },
         select: { id: true, status: true },

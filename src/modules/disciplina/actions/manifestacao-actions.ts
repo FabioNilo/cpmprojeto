@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/db/prisma";
@@ -31,6 +32,7 @@ import {
 } from "../services/manifestacao-rules";
 import { podeConfirmarCienciaResultado } from "../services/solucao-rules";
 import { reavaliarOcorrencia } from "../services/ocorrencia-status-service";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -39,6 +41,7 @@ function caminho(ocorrenciaId: string) {
 // Staff (com leitura da escola) pode atuar em qualquer processo do colegio.
 // Sem isso, so o responsavel do aluno do processo.
 async function assertPodeAtuar(
+  tx: Prisma.TransactionClient,
   context: TenantContext,
   ocorrenciaAlunoId: string,
 ): Promise<void> {
@@ -48,14 +51,19 @@ async function assertPodeAtuar(
   const ok = await ehResponsavelDoProcesso(
     context.usuarioId,
     ocorrenciaAlunoId,
+    tx,
   );
   if (!ok) {
     throw new Error("SEM_ACESSO");
   }
 }
 
-async function carregarProcesso(id: string, colegioId: string) {
-  return prisma.ocorrenciaAluno.findFirst({
+async function carregarProcesso(
+  tx: Prisma.TransactionClient,
+  id: string,
+  colegioId: string,
+) {
+  return tx.ocorrenciaAluno.findFirst({
     where: { id, ocorrencia: { colegioId } },
     select: {
       id: true,
@@ -93,14 +101,16 @@ export async function registrarManifestacaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
-      await assertPodeAtuar(context, processo.id);
+      await assertPodeAtuar(tx, context, processo.id);
       if (!podeManifestar(processo.ocorrencia.status, processo.status)) {
         throw new Error("FORA_DO_PRAZO");
       }
@@ -171,14 +181,16 @@ export async function confirmarCienciaAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
-      await assertPodeAtuar(context, processo.id);
+      await assertPodeAtuar(tx, context, processo.id);
       const sobre = parsed.data.sobre;
       const jaTem = processo.ciencias.some((c) => c.sobre === sobre);
       const liberada =
@@ -269,7 +281,9 @@ export async function avaliarManifestacaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );

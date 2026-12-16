@@ -19,6 +19,10 @@ import {
   valorRestauracao,
   type SancaoRestauravel,
 } from "../services/restauracao-rules";
+import {
+  JANELA_REPETICAO_MS,
+  travarAluno,
+} from "../services/trava-ocorrencia";
 
 export async function registrarAjusteAction(
   _previousState: ActionState,
@@ -37,12 +41,29 @@ export async function registrarAjusteAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarAluno(tx, parsed.data.alunoId);
       const vinculo = await tx.alunoVinculoColegio.findFirst({
         where: { alunoId: parsed.data.alunoId, colegioId: context.colegioId },
         select: { id: true },
       });
       if (!vinculo) {
         throw new Error("ALUNO_INVALIDO");
+      }
+
+      // Mesmo ajuste, pela mesma pessoa, segundos depois: clique repetido.
+      const repetido = await tx.movimentoPontuacao.count({
+        where: {
+          alunoId: parsed.data.alunoId,
+          colegioId: context.colegioId,
+          origemTipo: "ajuste_manual",
+          valor: parsed.data.valor,
+          descricao: `Ajuste administrativo: ${parsed.data.motivo}`,
+          registradoPorId: context.usuarioId,
+          efetivadoEm: { gte: new Date(Date.now() - JANELA_REPETICAO_MS) },
+        },
+      });
+      if (repetido > 0) {
+        throw new Error("REPETIDO");
       }
 
       const movimento = await tx.movimentoPontuacao.create({
@@ -78,6 +99,11 @@ export async function registrarAjusteAction(
     if (error instanceof Error && error.message === "ALUNO_INVALIDO") {
       return actionError("Aluno sem vínculo no colégio.");
     }
+    if (error instanceof Error && error.message === "REPETIDO") {
+      return actionError(
+        "Este ajuste acabou de ser registrado. Confira o histórico antes de repetir.",
+      );
+    }
     return actionError("Não foi possível registrar o ajuste.");
   }
 }
@@ -92,6 +118,23 @@ export async function processarRestauracoesAction(): Promise<ActionState> {
     const agora = new Date();
 
     const total = await prisma.$transaction(async (tx) => {
+      // Uma restauracao por colegio de cada vez.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`restauracao:${context.colegioId}`}))`;
+      // Trava as ocorrencias candidatas (sempre na mesma ordem) para que uma
+      // anulacao ou suspensao nao aconteca no meio. 300 dias e folga sobre o
+      // prazo de 1 ano; quem decide e restauracaoDevida.
+      await tx.$queryRaw`
+        SELECT o."id" FROM "ocorrencias" o
+        WHERE o."colegio_id" = ${context.colegioId}::uuid AND EXISTS (
+          SELECT 1 FROM "ocorrencia_alunos" p
+          JOIN "sancoes" s ON s."ocorrencia_aluno_id" = p."id"
+          WHERE p."ocorrencia_id" = o."id" AND s."impacto_pontos" < 0
+            AND s."status" <> 'ANULADA'
+            AND s."aplicada_em" < now() - interval '300 days'
+        )
+        ORDER BY o."id"
+        FOR NO KEY UPDATE OF o`;
+
       const sancoes = await tx.sancao.findMany({
         where: {
           ocorrenciaAluno: { ocorrencia: { colegioId: context.colegioId } },

@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/db/prisma";
@@ -35,13 +36,18 @@ import {
 } from "../services/decisao-rules";
 import { proximoNumero } from "../services/numeracao-service";
 import { reavaliarOcorrencia } from "../services/ocorrencia-status-service";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
 }
 
-async function carregarProcesso(id: string, colegioId: string) {
-  return prisma.ocorrenciaAluno.findFirst({
+async function carregarProcesso(
+  tx: Prisma.TransactionClient,
+  id: string,
+  colegioId: string,
+) {
+  return tx.ocorrenciaAluno.findFirst({
     where: { id, ocorrencia: { colegioId } },
     select: {
       id: true,
@@ -76,7 +82,9 @@ export async function registrarEnquadramentoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );
@@ -160,6 +168,7 @@ export async function revogarEnquadramentoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const enquadramento = await tx.enquadramentoDisciplinar.findFirst({
         where: {
           id: parsed.data.enquadramentoId,
@@ -241,6 +250,7 @@ export async function registrarDecisaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await tx.ocorrenciaAluno.findFirst({
         where: {
           id: parsed.data.ocorrenciaAlunoId,
@@ -445,6 +455,7 @@ export async function revogarDecisaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const decisao = await tx.decisao.findFirst({
         where: {
           id: parsed.data.decisaoId,
@@ -470,6 +481,14 @@ export async function revogarDecisaoAction(
       }
       if (decisao.ocorrenciaAluno.ocorrencia.status === "ENCERRADA") {
         throw new Error("OCORRENCIA_ENCERRADA");
+      }
+
+      // Revogar a decisao com sancao vigente deixaria pontos sem fundamento.
+      const sancaoVigente = await tx.sancao.count({
+        where: { decisaoId: decisao.id, status: { not: "ANULADA" } },
+      });
+      if (sancaoVigente > 0) {
+        throw new Error("SANCAO_VIGENTE");
       }
 
       await tx.decisao.update({
@@ -515,6 +534,7 @@ function mapErro(error: unknown): ActionState {
       "Já existe uma decisão ativa. Revogue-a antes de registrar outra.",
     DECISAO_NAO_ENCONTRADA: "Decisão não encontrada.",
     OCORRENCIA_ENCERRADA: "A ocorrência já foi encerrada.",
+    SANCAO_VIGENTE: "Anule a sanção antes de revogar a decisão.",
     SEM_ENQUADRAMENTO:
       "Registre ao menos um enquadramento antes de decidir pela procedência.",
     SANCAO_OBRIGATORIA: "Informe o tipo de sanção para a decisão procedente.",

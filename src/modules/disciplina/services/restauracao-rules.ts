@@ -24,8 +24,8 @@ export function restauracaoDevida(
   if (sancao.jaRestaurada) {
     return false;
   }
-  // Sancao anulada ja teve o efeito revertido por outro movimento.
-  if (sancao.status === "ANULADA") {
+  // Anulada ou suspensa ja teve o efeito devolvido por outro movimento.
+  if (sancao.status === "ANULADA" || sancao.status === "SUSPENSA") {
     return false;
   }
   // Impedimento / transferencia compulsoria nao descontaram pontos.

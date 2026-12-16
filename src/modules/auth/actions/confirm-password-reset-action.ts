@@ -46,6 +46,16 @@ export async function confirmPasswordResetAction(
         throw new Error("TOKEN_INVALIDO");
       }
 
+      // Toma posse do token antes de gravar: dois envios do mesmo link nao
+      // trocam a senha duas vezes.
+      const posse = await tx.tokenRecuperacaoSenha.updateMany({
+        where: { id: registro.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (posse.count === 0) {
+        throw new Error("TOKEN_INVALIDO");
+      }
+
       // A pessoa acabou de escolher a propria senha: nao ha o que trocar de
       // novo. O aceite do termo do responsavel continua sendo exigido.
       await tx.usuario.update({
@@ -54,11 +64,6 @@ export async function confirmPasswordResetAction(
           passwordHash: await hashPassword(parsed.data.password),
           mudarSenhaObrigatoria: false,
         },
-      });
-
-      await tx.tokenRecuperacaoSenha.update({
-        where: { id: registro.id },
-        data: { usedAt: new Date() },
       });
 
       await tx.tokenRecuperacaoSenha.updateMany({

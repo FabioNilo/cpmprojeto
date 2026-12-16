@@ -18,6 +18,7 @@ import {
   construirNotificacaoSolucao,
   podeRegistrarSolucao,
 } from "../services/solucao-rules";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 // Registra ou edita a solucao do Corpo de Alunos de um processo (por aluno).
 // Editar nao apaga nada: o texto anterior vai para dadosAnteriores da
@@ -38,6 +39,7 @@ export async function registrarSolucaoAction(
   try {
     const metadata = await getRequestMetadata();
     const resultado = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await tx.ocorrenciaAluno.findFirst({
         where: {
           id: parsed.data.ocorrenciaAlunoId,
