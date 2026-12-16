@@ -80,8 +80,13 @@ describe("guarda de fuso", () => {
     const suspeitos = arquivos(raiz).filter((caminho) => {
       const texto = readFileSync(caminho, "utf8");
       if (/toLocale(Date|Time)String\(/.test(texto)) return true;
-      if (/new Date\(\)\.(toLocaleString|getFullYear)\(/.test(texto)) return true;
-      if (/dataHora\.toISOString|geradoEm\.toLocaleString/.test(texto)) return true;
+      // toLocaleString de data: "pt-BR" sem declarar o fuso logo em seguida.
+      const locais = texto.split(/\.toLocaleString\(/).slice(1);
+      if (locais.some((uso) => !uso.slice(0, 120).includes("timeZone"))) return true;
+      // Ano no fuso do servidor, e campo datetime-local montado em UTC.
+      if (/\.getFullYear\(/.test(texto)) return true;
+      if (/toISOString\(\)\s*\.slice\(0,\s*16\)/.test(texto)) return true;
+      if (/dataHora\.toISOString|dataOcorrencia\s*\.toISOString/.test(texto)) return true;
       const usos = texto.split("new Intl.DateTimeFormat(").slice(1);
       return usos.some((uso) => !uso.slice(0, 200).includes("timeZone"));
     });

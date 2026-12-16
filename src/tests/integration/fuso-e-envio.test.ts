@@ -23,11 +23,12 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: () => {}, notFound: () => {} }));
 
 import { prisma } from "@/db/prisma";
-import { formatarData, formatarDataHora } from "@/lib/datas";
+import { formatarData, formatarDataHora, paraCampoDataHora } from "@/lib/datas";
 import { idleActionState } from "@/lib/actions/action-state";
 import {
   createOcorrenciaAction,
   enviarOcorrenciaAction,
+  updateOcorrenciaAction,
 } from "@/modules/disciplina/actions/ocorrencia-actions";
 import { transferAlunoSchema } from "@/modules/alunos/schemas/aluno-schema";
 import { buildAuditoriaWhere } from "@/modules/auditoria/queries/list-auditoria";
@@ -182,6 +183,26 @@ describe("RNF-F1 e RNF-F3 nas actions", () => {
   });
 });
 
+describe("RNF-F3: editar nao desloca o horario", () => {
+  it("salvar a edicao com o valor que a tela mostra mantem o mesmo instante", async () => {
+    const cenario = await preparar(1);
+    const rascunho = await criarRascunho(cenario);
+    const form = new FormData();
+    form.set("id", rascunho.id);
+    form.set("tipo", "DISCIPLINAR");
+    form.set("dataOcorrencia", paraCampoDataHora(rascunho.dataOcorrencia));
+    form.set("local", "");
+    form.set("materia", "");
+    form.set("descricao", "Fato de teste, texto revisado.");
+
+    await updateOcorrenciaAction(idleActionState, form);
+
+    const salva = await prisma.ocorrencia.findUniqueOrThrow({ where: { id: rascunho.id } });
+    expect(salva.descricao).toBe("Fato de teste, texto revisado.");
+    expect(salva.dataOcorrencia).toEqual(rascunho.dataOcorrencia);
+  });
+});
+
 describe("RNF-F2 e RNF-F3 nos filtros e nos demais formularios", () => {
   it("RNF-F2: filtro De/Ate da auditoria usa o dia da Bahia", async () => {
     const { colegio } = await preparar(0);
@@ -278,7 +299,48 @@ describe("migration 20261216090000_corrige_fuso_datas", () => {
       data: { dataEntrada: new Date("2026-02-10T00:00:00Z") },
     });
 
+    await prisma.ocorrencia.update({
+      where: { id: importada.id },
+      data: { encerradaEm: new Date("2026-08-20T00:00:00Z") },
+    });
+    await prisma.alunoVinculoColegio.update({
+      where: { id: vinculo.id },
+      data: { dataSaida: new Date("2026-09-10T00:00:00Z") },
+    });
+    const processo = await prisma.ocorrenciaAluno.create({
+      data: { ocorrenciaId: importada.id, alunoId: alunos[0].id, ordem: 1 },
+    });
+    const afastamento = await prisma.afastamentoCautelar.create({
+      data: {
+        ocorrenciaAlunoId: processo.id,
+        colegioId: colegio.id,
+        justificativa: "Afastamento antigo de teste.",
+        diasIniciais: 3,
+        inicioEm: new Date("2026-12-01T00:00:00Z"),
+        fimPrevisto: new Date("2026-12-04T00:00:00Z"),
+        fimProrrogado: new Date("2026-12-07T00:00:00Z"),
+        determinadoPorId: usuario.id,
+      },
+    });
+
     await aplicar();
+
+    const afastado = await prisma.afastamentoCautelar.findUniqueOrThrow({
+      where: { id: afastamento.id },
+    });
+    expect(
+      [afastado.inicioEm, afastado.fimPrevisto, afastado.fimProrrogado].map((d) =>
+        d?.toISOString(),
+      ),
+    ).toEqual([
+      "2026-12-01T03:00:00.000Z",
+      "2026-12-04T03:00:00.000Z",
+      "2026-12-07T03:00:00.000Z",
+    ]);
+    const encerrada = await prisma.ocorrencia.findUniqueOrThrow({
+      where: { id: importada.id },
+    });
+    expect(encerrada.encerradaEm?.toISOString()).toBe("2026-08-20T03:00:00.000Z");
 
     const ler = async (id: string) => {
       const o = await prisma.ocorrencia.findUniqueOrThrow({ where: { id } });
@@ -299,9 +361,10 @@ describe("migration 20261216090000_corrige_fuso_datas", () => {
       where: { id: vinculo.id },
     });
     expect(vinculoDepois.dataEntrada?.toISOString()).toBe("2026-02-10T03:00:00.000Z");
+    expect(vinculoDepois.dataSaida?.toISOString()).toBe("2026-09-10T03:00:00.000Z");
 
     const copias = await prisma.auditoria.findMany({ where: { acao: "CORRECAO_FUSO" } });
-    expect(copias).toHaveLength(4);
+    expect(copias).toHaveLength(5);
     expect(copias.find((c) => c.entidadeId === doFormulario.id)?.dadosAnteriores).toMatchObject({
       dataOcorrencia: "2026-12-01T08:00:00",
     });
