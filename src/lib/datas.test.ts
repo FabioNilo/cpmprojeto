@@ -40,6 +40,12 @@ describe("datas no fuso da Bahia", () => {
     expect(paraCampoDataHora(data)).toBe("2026-12-16T08:00");
   });
 
+  it("RNF-F3: meia-noite sai como 00, nunca 24", () => {
+    expect(paraCampoDataHora(new Date("2026-12-16T03:00:00Z"))).toBe(
+      "2026-12-16T00:00",
+    );
+  });
+
   it("RNF-F3: campo so de data vira meia-noite da Bahia, no mesmo dia", () => {
     const data = lerCampoBahia("2026-12-16")!;
     expect(data.toISOString()).toBe("2026-12-16T03:00:00.000Z");

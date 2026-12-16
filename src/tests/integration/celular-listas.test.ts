@@ -1,12 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const contexto = vi.hoisted(() => ({
+  colegioId: "",
+  permissoes: [] as string[],
+}));
+
+vi.mock("@/modules/tenancy/services/tenant-context", () => ({
+  getTenantContext: async () => contexto,
+}));
 
 import { prisma } from "@/db/prisma";
-import { listAlunosParaSelecao } from "@/modules/alunos/queries/search-alunos";
-import {
-  LIMITE_SELECAO_ALUNOS,
-  recortarNoLimite,
-} from "@/modules/alunos/services/selecao-alunos";
+import { buscarAlunosParaSelecaoAction } from "@/modules/alunos/actions/buscar-alunos-action";
+import { LIMITE_SELECAO_ALUNOS } from "@/modules/alunos/services/selecao-alunos";
 import { listComportamento } from "@/modules/disciplina/queries/list-comportamento";
+import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { listUsuariosAuditados } from "@/modules/usuarios/queries/list-usuarios-auditados";
 
 import {
@@ -51,19 +58,16 @@ describe("listas usadas no celular", () => {
     const colegio = await criarColegio();
     await criarAlunos(colegio.id, LIMITE_SELECAO_ALUNOS + 1);
 
-    const resultado = recortarNoLimite(
-      await listAlunosParaSelecao(
-        colegio.id,
-        { termo: "Aluno" },
-        LIMITE_SELECAO_ALUNOS + 1,
-      ),
-    );
+    contexto.colegioId = colegio.id;
+    contexto.permissoes = [PERMISSIONS.ALUNOS_READ];
+
+    const resultado = await buscarAlunosParaSelecaoAction({ termo: "Aluno" });
 
     expect(resultado.cortado).toBe(true);
     expect(resultado.alunos).toHaveLength(80);
   });
 
-  it("item 5: nomes do filtro sao so os de quem aparece na auditoria visivel", async () => {
+  it("item 5: nomes do filtro sao so os de quem e do colegio ativo (LGPD)", async () => {
     const colegio = await criarColegio();
     const outro = await criarColegio();
     const perfil = await criarPerfil("MILITAR");
@@ -73,6 +77,7 @@ describe("listas usadas no celular", () => {
     const daqui = await criar("daqui", colegio.id);
     const global = await criar("global", colegio.id);
     const fora = await criar("fora", outro.id);
+    const globalDeFora = await criar("globaldefora", outro.id);
     await criar("semregistro", colegio.id);
     await prisma.auditoria.createMany({
       data: [
@@ -80,6 +85,7 @@ describe("listas usadas no celular", () => {
         { usuarioId: daqui.id, colegioId: colegio.id, acao: "B" },
         { usuarioId: global.id, colegioId: null, acao: "LOGIN" },
         { usuarioId: fora.id, colegioId: outro.id, acao: "A" },
+        { usuarioId: globalDeFora.id, colegioId: null, acao: "LOGIN_FALHA" },
       ],
     });
 

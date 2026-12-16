@@ -88,3 +88,26 @@ test("item 5: filtros da auditoria recolhidos no celular", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(usuario).toBeVisible();
 });
+
+test("item 1: depois de um erro, o sucesso volta a limpar o formulario", async ({
+  page,
+}) => {
+  await entrar(page);
+  await page.goto("/anos-letivos");
+  const ano = page.locator('input[name="ano"]');
+  const padrao = await ano.inputValue();
+  const criar = page.getByRole("button", { name: "Abrir ano letivo" });
+
+  // Ano repetido ou invalido: erro, o digitado fica.
+  await ano.fill("1800");
+  await criar.click();
+  await expect(page.getByText("Informe um ano letivo valido.")).toBeVisible();
+  await expect(criar).toBeEnabled();
+  await expect(ano).toHaveValue("1800");
+
+  // Ano novo e valido: sucesso, o campo volta ao padrao.
+  const novo = String(2040 + (Date.now() % 50));
+  await ano.fill(novo);
+  await criar.click();
+  await expect(ano).toHaveValue(padrao);
+});

@@ -7,11 +7,11 @@ import { SelectField } from "@/components/forms/select-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextField } from "@/components/forms/text-field";
 import { idleActionState } from "@/lib/actions/action-state";
+import { paraCampoDataHora } from "@/lib/datas";
 import { SeletorAlunos } from "@/modules/alunos/components/seletor-alunos";
 
 import { createOcorrenciaAction } from "../actions/ocorrencia-actions";
 import { TIPOS_OCORRENCIA } from "../constants";
-import { agoraParaDatetimeLocal } from "../services/data-hora-local";
 
 const tipoOptions = [
   { label: "Disciplinar", value: "DISCIPLINAR" },
@@ -55,7 +55,7 @@ export function NovaOcorrenciaForm({
   // tem hora, entao nao ha divergencia. Nao sobrescreve o que ja foi digitado.
   useEffect(() => {
     const campo = dataHora.current;
-    if (campo && !campo.value) campo.value = agoraParaDatetimeLocal(new Date());
+    if (campo && !campo.value) campo.value = paraCampoDataHora(new Date());
   }, []);
 
   return (
