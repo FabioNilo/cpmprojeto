@@ -170,15 +170,16 @@ export async function updateAlunoVinculoStatusAction(
 
   const dataSaida = parsed.data.status === "ATIVO" ? null : new Date();
 
-  const vinculo = await prisma.alunoVinculoColegio.update({
-    where: {
-      id: parsed.data.vinculoId,
-      colegioId: context.colegioId,
-    },
-    data: {
-      status: parsed.data.status,
-      dataSaida,
-    },
+  const vinculo = await prisma.$transaction(async (tx) => {
+    const atual = await tx.alunoVinculoColegio.findFirstOrThrow({
+      where: { id: parsed.data.vinculoId, colegioId: context.colegioId },
+      select: { id: true, alunoId: true },
+    });
+    await travarAluno(tx, atual.alunoId);
+    return tx.alunoVinculoColegio.update({
+      where: { id: atual.id },
+      data: { status: parsed.data.status, dataSaida },
+    });
   });
 
   await registerAudit({

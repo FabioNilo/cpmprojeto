@@ -39,6 +39,7 @@ import {
 import {
   anularSancaoAction,
   aplicarSancaoAction,
+  retomarEfeitosSancaoAction,
   suspenderEfeitosSancaoAction,
 } from "@/modules/disciplina/actions/sancao-actions";
 import { PERMISSIONS, ROLE_CODES } from "@/modules/rbac/permissions";
@@ -268,6 +269,66 @@ describe("RNF-C5: reconsideracao pedida e decidida uma vez", () => {
     await chamar(decidirReconsideracaoAction, indeferir(pedido.id));
 
     expect((await prisma.sancao.findUniqueOrThrow({ where: { id: sancao.id } })).status).toBe("ANULADA");
+    expect(await saldo(c.alunos[0].id)).toBe(0);
+  });
+});
+
+describe("RNF-C4 e C5: pontos corretos quando as operacoes se cruzam", () => {
+  const motivo = (ocorrenciaAlunoId: string, sancaoId: string) => ({
+    ocorrenciaAlunoId,
+    sancaoId,
+    motivo: "Motivo de teste",
+  });
+  const envelhecer = (id: string) =>
+    prisma.sancao.update({
+      where: { id },
+      data: { aplicadaEm: new Date(Date.now() - 400 * 24 * 60 * 60 * 1000) },
+    });
+
+  it("deferir depois de retomar os efeitos devolve os pontos", async () => {
+    const c = await preparar();
+    const { processo, sancao } = await comSancao(c);
+    await chamar(solicitarReconsideracaoAction, {
+      sancaoId: sancao.id,
+      texto: "Pedido de reconsideração de teste.",
+    });
+    await chamar(retomarEfeitosSancaoAction, motivo(processo.id, sancao.id));
+    const pedido = await prisma.reconsideracao.findFirstOrThrow();
+    await chamar(decidirReconsideracaoAction, {
+      reconsideracaoId: pedido.id,
+      resultado: "DEFERIR",
+      parecer: "Parecer de teste longo.",
+    });
+    expect(await saldo(c.alunos[0].id)).toBe(0);
+  });
+
+  it("anular depois da restauracao anual nao devolve de novo", async () => {
+    const c = await preparar();
+    const { processo, sancao } = await comSancao(c);
+    await envelhecer(sancao.id);
+    await processarRestauracoesAction();
+    await chamar(anularSancaoAction, motivo(processo.id, sancao.id));
+    expect(await saldo(c.alunos[0].id)).toBe(0);
+  });
+
+  it("sancao suspensa nao e restaurada; anular depois mantem o saldo", async () => {
+    const c = await preparar();
+    const { processo, sancao } = await comSancao(c);
+    await envelhecer(sancao.id);
+    await chamar(suspenderEfeitosSancaoAction, motivo(processo.id, sancao.id));
+    await processarRestauracoesAction();
+    await chamar(anularSancaoAction, motivo(processo.id, sancao.id));
+    expect(await saldo(c.alunos[0].id)).toBe(0);
+  });
+
+  it("restauracao junto com anulacao devolve uma vez", async () => {
+    const c = await preparar();
+    const { processo, sancao } = await comSancao(c);
+    await envelhecer(sancao.id);
+    await Promise.all([
+      processarRestauracoesAction(),
+      chamar(anularSancaoAction, motivo(processo.id, sancao.id)),
+    ]);
     expect(await saldo(c.alunos[0].id)).toBe(0);
   });
 });

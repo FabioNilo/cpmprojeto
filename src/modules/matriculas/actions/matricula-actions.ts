@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/db/prisma";
@@ -24,6 +25,7 @@ import {
   avaliarMatricula,
   avaliarTransferenciaTurma,
 } from "../services/matricula-rules";
+import { travarAluno } from "@/modules/disciplina/services/trava-ocorrencia";
 
 const MOTIVO_MENSAGEM: Record<string, string> = {
   ALUNO_SEM_VINCULO_ATIVO: "O aluno não tem vínculo ativo no colégio ativo.",
@@ -49,6 +51,19 @@ function mapErro(error: unknown): ActionState {
   return actionError("Não foi possível concluir a operação.");
 }
 
+async function travarAlunoDaMatricula(
+  tx: Prisma.TransactionClient,
+  matriculaId: string,
+) {
+  const matricula = await tx.matricula.findUnique({
+    where: { id: matriculaId },
+    select: { alunoId: true },
+  });
+  if (matricula) {
+    await travarAluno(tx, matricula.alunoId);
+  }
+}
+
 export async function createMatriculaAction(
   _previousState: ActionState,
   formData: FormData,
@@ -67,6 +82,7 @@ export async function createMatriculaAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarAluno(tx, parsed.data.alunoId);
       const vinculo = await tx.alunoVinculoColegio.findFirst({
         where: { alunoId: parsed.data.alunoId, colegioId: context.colegioId },
         select: { id: true, status: true },
@@ -174,6 +190,7 @@ export async function transferirTurmaMatriculaAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarAlunoDaMatricula(tx, parsed.data.id);
       const matricula = await tx.matricula.findFirst({
         where: { id: parsed.data.id, colegioId: context.colegioId },
         select: {
@@ -299,6 +316,7 @@ export async function reativarMatriculaAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarAlunoDaMatricula(tx, parsed.data.id);
       const matricula = await tx.matricula.findFirst({
         where: { id: parsed.data.id, colegioId: context.colegioId },
         select: {

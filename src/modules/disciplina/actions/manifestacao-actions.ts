@@ -41,6 +41,7 @@ function caminho(ocorrenciaId: string) {
 // Staff (com leitura da escola) pode atuar em qualquer processo do colegio.
 // Sem isso, so o responsavel do aluno do processo.
 async function assertPodeAtuar(
+  tx: Prisma.TransactionClient,
   context: TenantContext,
   ocorrenciaAlunoId: string,
 ): Promise<void> {
@@ -50,6 +51,7 @@ async function assertPodeAtuar(
   const ok = await ehResponsavelDoProcesso(
     context.usuarioId,
     ocorrenciaAlunoId,
+    tx,
   );
   if (!ok) {
     throw new Error("SEM_ACESSO");
@@ -108,7 +110,7 @@ export async function registrarManifestacaoAction(
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
-      await assertPodeAtuar(context, processo.id);
+      await assertPodeAtuar(tx, context, processo.id);
       if (!podeManifestar(processo.ocorrencia.status, processo.status)) {
         throw new Error("FORA_DO_PRAZO");
       }
@@ -188,7 +190,7 @@ export async function confirmarCienciaAction(
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
-      await assertPodeAtuar(context, processo.id);
+      await assertPodeAtuar(tx, context, processo.id);
       const sobre = parsed.data.sobre;
       const jaTem = processo.ciencias.some((c) => c.sobre === sobre);
       const liberada =

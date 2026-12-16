@@ -33,4 +33,35 @@ UNION ALL
 SELECT 'sancao restaurada duas vezes', origem_id, count(*)
   FROM movimentos_pontuacao WHERE origem_tipo = 'sancao_restauracao' GROUP BY 2 HAVING count(*) > 1;
 
+-- Contador atrasado: o proximo numero gerado ja existiria e a acao falharia
+-- sempre. Tambem tem de voltar sem nenhuma linha.
+WITH usados AS (
+  SELECT o.colegio_id, 'OCORRENCIA' AS escopo, p.ano_numeracao AS ano, p.numero_sequencial AS seq
+    FROM ocorrencia_alunos p JOIN ocorrencias o ON o.id = p.ocorrencia_id
+  UNION ALL
+  SELECT o.colegio_id, 'DECISAO', d.ano_numeracao, d.sequencial
+    FROM decisoes d JOIN ocorrencia_alunos p ON p.id = d.ocorrencia_aluno_id
+    JOIN ocorrencias o ON o.id = p.ocorrencia_id
+  UNION ALL
+  SELECT o.colegio_id, 'SANCAO', s.ano_numeracao, s.sequencial
+    FROM sancoes s JOIN ocorrencia_alunos p ON p.id = s.ocorrencia_aluno_id
+    JOIN ocorrencias o ON o.id = p.ocorrencia_id
+  UNION ALL
+  SELECT o.colegio_id, 'RECONSIDERACAO', r.ano_numeracao, r.sequencial
+    FROM reconsideracoes r JOIN ocorrencia_alunos p ON p.id = r.ocorrencia_aluno_id
+    JOIN ocorrencias o ON o.id = p.ocorrencia_id
+  UNION ALL
+  SELECT colegio_id, 'SINDICANCIA', ano_numeracao, sequencial FROM sindicancias
+  UNION ALL
+  SELECT colegio_id, 'CONSELHO', ano_numeracao, sequencial FROM conselhos_disciplinares
+)
+SELECT 'contador atrasado' AS problema, u.colegio_id, u.escopo, u.ano,
+       max(u.seq) AS maior_usado, c.valor AS contador
+  FROM usados u
+  LEFT JOIN sequencias_numeracao c
+    ON c.colegio_id = u.colegio_id AND c.escopo = u.escopo AND c.ano = u.ano
+ WHERE u.seq IS NOT NULL
+ GROUP BY u.colegio_id, u.escopo, u.ano, c.valor
+HAVING c.valor IS NULL OR max(u.seq) > c.valor;
+
 ROLLBACK;

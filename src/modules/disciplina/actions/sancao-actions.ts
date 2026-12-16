@@ -26,7 +26,6 @@ import {
 } from "../services/decisao-rules";
 import { proximoNumero } from "../services/numeracao-service";
 import {
-  valorMovimentoCompensatorio,
   valorMovimentoSancao,
 } from "../services/pontuacao";
 import {
@@ -39,6 +38,7 @@ import {
   resolverImpactoSancao,
 } from "../services/sancao-rules";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { ajustarPontosDaSancao } from "../services/efeito-pontos";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -300,21 +300,16 @@ export async function anularSancaoAction(
           registradoPorId: context.usuarioId,
         },
       });
-      // Sancao suspensa ja teve os pontos devolvidos na suspensao.
-      if (sancao.status !== "SUSPENSA") {
-        await tx.movimentoPontuacao.create({
-          data: {
-            alunoId: sancao.ocorrenciaAluno.alunoId,
-            colegioId: context.colegioId,
-            tipo: "AJUSTE_ADMINISTRATIVO",
-            valor: valorMovimentoCompensatorio(Number(sancao.impactoPontos)),
-            origemTipo: "sancao_anulacao",
-            origemId: sancao.id,
-            descricao: `Anulação da sanção ${sancao.tipoSancaoCodigo}: ${parsed.data.motivo}`,
-            registradoPorId: context.usuarioId,
-          },
-        });
-      }
+      await ajustarPontosDaSancao(tx, {
+        sancaoId: sancao.id,
+        alunoId: sancao.ocorrenciaAluno.alunoId,
+        colegioId: context.colegioId,
+        impactoPontos: Number(sancao.impactoPontos),
+        valendo: false,
+        origemTipo: "sancao_anulacao",
+        descricao: `Anulação da sanção ${sancao.tipoSancaoCodigo}: ${parsed.data.motivo}`,
+        registradoPorId: context.usuarioId,
+      });
 
       await registerAudit(
         {
@@ -458,21 +453,17 @@ async function alternarEfeitos(
           registradoPorId: context.usuarioId,
         },
       });
-      await tx.movimentoPontuacao.create({
-        data: {
-          alunoId: sancao.ocorrenciaAluno.alunoId,
-          colegioId: context.colegioId,
-          tipo: "AJUSTE_ADMINISTRATIVO",
-          valor: suspender
-            ? valorMovimentoCompensatorio(impacto)
-            : valorMovimentoSancao(impacto),
-          origemTipo: suspender ? "sancao_suspensao" : "sancao_retomada",
-          origemId: sancao.id,
-          descricao: `${
+      await ajustarPontosDaSancao(tx, {
+        sancaoId: sancao.id,
+        alunoId: sancao.ocorrenciaAluno.alunoId,
+        colegioId: context.colegioId,
+        impactoPontos: impacto,
+        valendo: !suspender,
+        origemTipo: suspender ? "sancao_suspensao" : "sancao_retomada",
+        descricao: `${
             suspender ? "Suspensão" : "Retomada"
           } dos efeitos da sanção ${sancao.tipoSancaoCodigo}: ${parsed.data.motivo}`,
-          registradoPorId: context.usuarioId,
-        },
+        registradoPorId: context.usuarioId,
       });
 
       await registerAudit(
