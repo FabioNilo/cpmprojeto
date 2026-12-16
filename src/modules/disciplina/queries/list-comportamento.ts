@@ -27,10 +27,10 @@ export type FiltroComportamento = {
   termo?: string;
 };
 
-export const POR_PAGINA_COMPORTAMENTO = 200;
+export const POR_PAGINA_COMPORTAMENTO = 25;
 
 // Egress: antes buscava nome+matricula+turma (com join) de TODOS os alunos do
-// recorte pra so exibir 200. Agora e em 2 passos - (1) so id/nome/matricula
+// recorte pra so exibir uma pagina. Agora e em 2 passos - (1) so id/nome/matricula
 // (sem join de turma) de todo o recorte, o suficiente pra ordenar, calcular
 // faixa/acompanhamento (via getResumoPontuacao, que ja e um GROUP BY leve) e
 // contar o total certo mesmo com filtro de faixa; (2) o join de turma (a
@@ -69,7 +69,9 @@ export async function listComportamento(
             : {}),
         },
       },
-      orderBy: { aluno: { nome: "asc" } },
+      // alunoId desempata homonimos: sem isso a paginacao poderia repetir ou
+      // pular alguem entre uma pagina e outra.
+      orderBy: [{ aluno: { nome: "asc" } }, { alunoId: "asc" }],
       select: {
         aluno: { select: { id: true, nome: true, matriculaGeral: true } },
       },
@@ -107,7 +109,10 @@ export async function listComportamento(
   const totalAlunos = candidatos.length;
   const emAcompanhamento = candidatos.filter((l) => l.exigeAcompanhamento).length;
   const totalPaginas = Math.max(1, Math.ceil(totalAlunos / POR_PAGINA_COMPORTAMENTO));
-  const paginaAtual = Math.min(Math.max(1, pagina), totalPaginas);
+  const paginaAtual = Math.min(
+    Math.max(1, Math.trunc(pagina) || 1),
+    totalPaginas,
+  );
   const inicio = (paginaAtual - 1) * POR_PAGINA_COMPORTAMENTO;
   const pagina_ = candidatos.slice(inicio, inicio + POR_PAGINA_COMPORTAMENTO);
 
