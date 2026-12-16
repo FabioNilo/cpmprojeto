@@ -14,8 +14,11 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: "/icons/icone-192.png",
-    apple: "/icons/icone-apple.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icons/brasao-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/brasao-apple-180.png",
   },
 };
 

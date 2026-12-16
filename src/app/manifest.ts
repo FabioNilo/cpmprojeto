@@ -12,10 +12,10 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0b1b31",
     lang: "pt-BR",
     icons: [
-      { src: "/icons/icone-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icone-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/brasao-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/brasao-512.png", sizes: "512x512", type: "image/png" },
       {
-        src: "/icons/icone-maskable-512.png",
+        src: "/icons/brasao-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
