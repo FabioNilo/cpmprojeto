@@ -43,3 +43,7 @@ Há dois problemas diferentes:
 Somar 3 h **apenas** nas ocorrências criadas pelo formulário (as que têm
 `CRIACAO_OCORRENCIA` na auditoria). Os registros importados do histórico não passaram por
 essa leitura e não podem ser deslocados. Fazer backup e listar antes de alterar.
+
+**Achado na prévia de produção (16/12/2026):** 6 comunicações foram registradas com IP `::1`,
+por um servidor local (fuso da Bahia) ligado ao banco de produção, e já estão certas. A
+migration não desloca registros com IP da própria máquina.
