@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { Brasao } from "@/components/layout/brasao";
 import { destinoAposLogin } from "@/modules/auth/services/destino-login";
 import { getCurrentSession } from "@/modules/auth/services/session-service";
 
@@ -30,8 +31,9 @@ export default async function LoginPage({
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,17,31,0.96),rgba(7,17,31,0.84),rgba(7,17,31,0.54)),url('/login-background.svg')] bg-cover bg-center"
       />
-      <section className="relative z-10 grid min-h-screen place-items-center px-5 py-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:px-14">
+      <section className="relative z-10 grid min-h-screen place-items-center px-5 py-5 sm:py-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:px-14">
         <div className="hidden max-w-2xl justify-self-start text-white lg:block">
+          <Brasao className="mb-8 h-56 w-56" />
           <p className="text-sm font-semibold uppercase text-gold-500">
             Colégios da Polícia Militar
           </p>
@@ -44,21 +46,24 @@ export default async function LoginPage({
           </p>
         </div>
 
-        <div className="w-full max-w-md rounded-lg border border-white/15 bg-white p-7 shadow-2xl">
-          <div className="mb-7">
-            <p className="text-sm font-semibold uppercase text-gold-600">
-              Acesso restrito
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-slate-950">
-              Entrar no sistema
-            </h2>
+        <div className="w-full max-w-md">
+          <Brasao className="mx-auto mb-4 h-28 w-28 sm:h-36 sm:w-36 lg:hidden" />
+          <div className="rounded-lg border border-white/15 bg-white p-6 shadow-2xl sm:p-7">
+            <div className="mb-5 sm:mb-7">
+              <p className="text-sm font-semibold uppercase text-gold-600">
+                Acesso restrito
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold text-slate-950">
+                Entrar no sistema
+              </h2>
+            </div>
+            {senhaRedefinida ? (
+              <p className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                Senha redefinida. Entre com a nova senha.
+              </p>
+            ) : null}
+            <LoginForm next={destino === "/dashboard" ? undefined : destino} />
           </div>
-          {senhaRedefinida ? (
-            <p className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              Senha redefinida. Entre com a nova senha.
-            </p>
-          ) : null}
-          <LoginForm next={destino === "/dashboard" ? undefined : destino} />
         </div>
       </section>
     </main>
