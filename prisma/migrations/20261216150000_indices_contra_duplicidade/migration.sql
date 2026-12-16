@@ -3,9 +3,12 @@
 -- duplicata, a criacao do indice falha e o sistema nao sobe.
 
 -- Numeros oficiais nao se repetem (vazios continuam permitidos).
-CREATE UNIQUE INDEX "ocorrencia_alunos_numero_processo_key" ON "ocorrencia_alunos"("numero_processo");
+-- O historico importado repete numero de processo e usa o mesmo boletim
+-- ("BIC 1") em centenas de sancoes: isso e legitimo e fica de fora. A regra
+-- vale so para numeros gerados pelo sistema.
+CREATE UNIQUE INDEX "ocorrencia_alunos_numero_gerado_unico" ON "ocorrencia_alunos"("numero_processo") WHERE "numero_sequencial" IS NOT NULL;
 CREATE UNIQUE INDEX "decisoes_numero_key" ON "decisoes"("numero");
-CREATE UNIQUE INDEX "sancoes_numero_publicacao_key" ON "sancoes"("numero_publicacao");
+CREATE UNIQUE INDEX "sancoes_boletim_gerado_unico" ON "sancoes"("numero_publicacao") WHERE "numero_publicacao" LIKE '%-BI/%';
 CREATE UNIQUE INDEX "reconsideracoes_numero_key" ON "reconsideracoes"("numero");
 CREATE UNIQUE INDEX "sindicancias_numero_key" ON "sindicancias"("numero");
 CREATE UNIQUE INDEX "conselhos_disciplinares_numero_key" ON "conselhos_disciplinares"("numero");

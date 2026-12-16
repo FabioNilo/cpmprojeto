@@ -375,6 +375,45 @@ describe("RNF-C6: restauracao anual, ajuste e elogio nao duplicam", () => {
   });
 });
 
+describe("RNF-C8: o historico importado continua valido", () => {
+  it("aceita numero repetido sem sequencial e boletim compartilhado, mas nao numero gerado repetido", async () => {
+    const c = await preparar(2);
+    const primeira = await emAnalise(c);
+    const segunda = await emAnalise(c);
+    const [a, b] = primeira.alunos;
+    const [x, y] = segunda.alunos;
+    const marcar = (id: string, numeroSequencial: number | null) =>
+      prisma.ocorrenciaAluno.update({
+        where: { id },
+        data: { numeroProcesso: "26C0586-01", numeroSequencial },
+      });
+
+    await marcar(a.id, null);
+    await marcar(b.id, null);
+    await marcar(x.id, 1);
+    await expect(marcar(y.id, 2)).rejects.toThrow();
+
+    const sancionar = async (ocorrenciaAlunoId: string, numeroPublicacao: string) => {
+      await chamar(registrarDecisaoAction, decidir(ocorrenciaAlunoId));
+      const decisao = await prisma.decisao.findFirstOrThrow({ where: { ocorrenciaAlunoId } });
+      return prisma.sancao.create({
+        data: {
+          ocorrenciaAlunoId,
+          decisaoId: decisao.id,
+          tipoSancaoCodigo: "ADV-F2",
+          impactoPontos: -0.5,
+          numeroPublicacao,
+          aplicadaPorId: c.usuario.id,
+        },
+      });
+    };
+    await sancionar(a.id, "BIC 1");
+    await sancionar(b.id, "BIC 1");
+    await sancionar(x.id, "CPM-F2-BI/2026/0001");
+    await expect(sancionar(y.id, "CPM-F2-BI/2026/0001")).rejects.toThrow();
+  });
+});
+
 describe("RNF-C7: comunicacao arquivada continua arquivada", () => {
   it("arquivar junto com enviar ou averiguar nao desfaz o arquivamento", async () => {
     const c = await preparar();
