@@ -7,6 +7,8 @@ const globalForPrisma = globalThis as unknown as {
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
+    // Quem chega depois espera a trava de quem chegou antes (ADR-0001).
+    transactionOptions: { maxWait: 10_000, timeout: 15_000 },
     log:
       process.env.NODE_ENV === "development"
         ? ["query", "error", "warn"]

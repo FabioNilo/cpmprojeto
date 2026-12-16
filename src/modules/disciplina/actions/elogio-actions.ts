@@ -17,6 +17,10 @@ import { requirePermission } from "@/modules/rbac/services/rbac-service";
 import { registrarElogioSchema } from "../schemas/pontuacao-schemas";
 import { formatarNumeroElogio } from "../services/elogio-rules";
 import { proximoNumero } from "../services/numeracao-service";
+import {
+  JANELA_REPETICAO_MS,
+  travarAluno,
+} from "../services/trava-ocorrencia";
 
 export async function registrarElogioAction(
   _previousState: ActionState,
@@ -35,6 +39,7 @@ export async function registrarElogioAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarAluno(tx, parsed.data.alunoId);
       const vinculo = await tx.alunoVinculoColegio.findFirst({
         where: {
           alunoId: parsed.data.alunoId,
@@ -59,6 +64,20 @@ export async function registrarElogioAction(
         where: { id: context.colegioId },
         select: { codigo: true },
       });
+
+      const repetido = await tx.elogio.count({
+        where: {
+          alunoId: parsed.data.alunoId,
+          colegioId: context.colegioId,
+          tipoElogioCodigo: tipo.codigo,
+          descricao: parsed.data.descricao,
+          registradoPorId: context.usuarioId,
+          concedidoEm: { gte: new Date(Date.now() - JANELA_REPETICAO_MS) },
+        },
+      });
+      if (repetido > 0) {
+        throw new Error("REPETIDO");
+      }
 
       // Elogio ja nasce um-por-aluno: numeracao oficial atribuida na hora do
       // registro, sem etapa de "envio" separada (nao ha rascunho aqui).
@@ -121,6 +140,11 @@ export async function registrarElogioAction(
     }
     if (error instanceof Error && error.message === "TIPO_INVALIDO") {
       return actionError("Tipo de elogio inválido.");
+    }
+    if (error instanceof Error && error.message === "REPETIDO") {
+      return actionError(
+        "Este elogio acabou de ser registrado. Confira o histórico antes de repetir.",
+      );
     }
     return actionError("Não foi possível registrar o elogio.");
   }

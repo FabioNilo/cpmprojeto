@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/db/prisma";
@@ -33,6 +34,7 @@ import {
   podeProrrogarAfastamento,
 } from "../services/d8-rules";
 import { proximoNumero } from "../services/numeracao-service";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -58,6 +60,7 @@ export async function determinarAfastamentoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await tx.ocorrenciaAluno.findFirst({
         where: {
           id: parsed.data.ocorrenciaAlunoId,
@@ -106,8 +109,12 @@ export async function determinarAfastamentoAction(
   }
 }
 
-async function carregarAfastamento(id: string, colegioId: string) {
-  return prisma.afastamentoCautelar.findFirst({
+async function carregarAfastamento(
+  tx: Prisma.TransactionClient,
+  id: string,
+  colegioId: string,
+) {
+  return tx.afastamentoCautelar.findFirst({
     where: { id, colegioId },
     select: {
       id: true,
@@ -132,18 +139,20 @@ export async function prorrogarAfastamentoAction(
   }
 
   try {
-    const afastamento = await carregarAfastamento(
-      parsed.data.afastamentoId,
-      context.colegioId,
-    );
-    if (!afastamento) {
-      return actionError("Afastamento não encontrado.");
-    }
-    if (!podeProrrogarAfastamento(afastamento.status)) {
-      return actionError("Só é possível uma única prorrogação, com o afastamento ativo.");
-    }
+    const resultado = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { afastamentoId: parsed.data.afastamentoId });
+      const afastamento = await carregarAfastamento(
+        tx,
+        parsed.data.afastamentoId,
+        context.colegioId,
+      );
+      if (!afastamento) {
+        return actionError("Afastamento não encontrado.");
+      }
+      if (!podeProrrogarAfastamento(afastamento.status)) {
+        return actionError("Só é possível uma única prorrogação, com o afastamento ativo.");
+      }
 
-    await prisma.$transaction(async (tx) => {
       await tx.afastamentoCautelar.update({
         where: { id: afastamento.id },
         data: {
@@ -166,9 +175,13 @@ export async function prorrogarAfastamentoAction(
         },
         tx,
       );
+      return { ocorrenciaId: afastamento.ocorrenciaAluno.ocorrenciaId };
     });
+    if ("status" in resultado) {
+      return resultado;
+    }
 
-    revalidatePath(caminho(afastamento.ocorrenciaAluno.ocorrenciaId));
+    revalidatePath(caminho(resultado.ocorrenciaId));
     return actionSuccess("Afastamento prorrogado por igual período.");
   } catch {
     return actionError("Não foi possível prorrogar.");
@@ -190,18 +203,20 @@ export async function encerrarAfastamentoAction(
   }
 
   try {
-    const afastamento = await carregarAfastamento(
-      parsed.data.afastamentoId,
-      context.colegioId,
-    );
-    if (!afastamento) {
-      return actionError("Afastamento não encontrado.");
-    }
-    if (!podeEncerrarAfastamento(afastamento.status)) {
-      return actionError("O afastamento ja foi encerrado.");
-    }
+    const resultado = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { afastamentoId: parsed.data.afastamentoId });
+      const afastamento = await carregarAfastamento(
+        tx,
+        parsed.data.afastamentoId,
+        context.colegioId,
+      );
+      if (!afastamento) {
+        return actionError("Afastamento não encontrado.");
+      }
+      if (!podeEncerrarAfastamento(afastamento.status)) {
+        return actionError("O afastamento ja foi encerrado.");
+      }
 
-    await prisma.$transaction(async (tx) => {
       await tx.afastamentoCautelar.update({
         where: { id: afastamento.id },
         data: {
@@ -222,9 +237,13 @@ export async function encerrarAfastamentoAction(
         },
         tx,
       );
+      return { ocorrenciaId: afastamento.ocorrenciaAluno.ocorrenciaId };
     });
+    if ("status" in resultado) {
+      return resultado;
+    }
 
-    revalidatePath(caminho(afastamento.ocorrenciaAluno.ocorrenciaId));
+    revalidatePath(caminho(resultado.ocorrenciaId));
     return actionSuccess("Afastamento encerrado.");
   } catch {
     return actionError("Não foi possível encerrar.");
@@ -249,6 +268,7 @@ export async function instaurarSindicanciaAction(
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaId: parsed.data.ocorrenciaId });
       const ocorrencia = await tx.ocorrencia.findFirst({
         where: { id: parsed.data.ocorrenciaId, colegioId: context.colegioId },
         select: { id: true, colegio: { select: { codigo: true } } },
@@ -317,34 +337,35 @@ export async function atualizarSindicanciaAction(
   }
 
   try {
-    const sindicancia = await prisma.sindicancia.findFirst({
-      where: { id: parsed.data.sindicanciaId, colegioId: context.colegioId },
-      select: { id: true, status: true, ocorrenciaId: true },
-    });
-    if (!sindicancia) {
-      return actionError("Sindicância não encontrada.");
-    }
+    const resultado = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { sindicanciaId: parsed.data.sindicanciaId });
+      const sindicancia = await tx.sindicancia.findFirst({
+        where: { id: parsed.data.sindicanciaId, colegioId: context.colegioId },
+        select: { id: true, status: true, ocorrenciaId: true },
+      });
+      if (!sindicancia) {
+        return actionError("Sindicância não encontrada.");
+      }
 
-    const finalizar =
-      parsed.data.acao === "CONCLUIR" || parsed.data.acao === "ARQUIVAR";
-    if (finalizar && !podeConcluirSindicancia(sindicancia.status)) {
-      return actionError("A sindicância já foi finalizada.");
-    }
-    if (parsed.data.acao === "ANDAMENTO" && sindicancia.status !== "INSTAURADA") {
-      return actionError("A sindicância não está no estado inicial.");
-    }
-    if (finalizar && !parsed.data.conclusao) {
-      return actionError("Informe a conclusão/parecer.");
-    }
+      const finalizar =
+        parsed.data.acao === "CONCLUIR" || parsed.data.acao === "ARQUIVAR";
+      if (finalizar && !podeConcluirSindicancia(sindicancia.status)) {
+        return actionError("A sindicância já foi finalizada.");
+      }
+      if (parsed.data.acao === "ANDAMENTO" && sindicancia.status !== "INSTAURADA") {
+        return actionError("A sindicância não está no estado inicial.");
+      }
+      if (finalizar && !parsed.data.conclusao) {
+        return actionError("Informe a conclusão/parecer.");
+      }
 
-    const novoStatus =
-      parsed.data.acao === "ANDAMENTO"
-        ? "EM_ANDAMENTO"
-        : parsed.data.acao === "CONCLUIR"
-          ? "CONCLUIDA"
-          : "ARQUIVADA";
+      const novoStatus =
+        parsed.data.acao === "ANDAMENTO"
+          ? "EM_ANDAMENTO"
+          : parsed.data.acao === "CONCLUIR"
+            ? "CONCLUIDA"
+            : "ARQUIVADA";
 
-    await prisma.$transaction(async (tx) => {
       await tx.sindicancia.update({
         where: { id: sindicancia.id },
         data: {
@@ -365,9 +386,13 @@ export async function atualizarSindicanciaAction(
         },
         tx,
       );
+      return { ocorrenciaId: sindicancia.ocorrenciaId };
     });
+    if ("status" in resultado) {
+      return resultado;
+    }
 
-    revalidatePath(caminho(sindicancia.ocorrenciaId));
+    revalidatePath(caminho(resultado.ocorrenciaId));
     return actionSuccess("Sindicância atualizada.");
   } catch {
     return actionError("Não foi possível atualizar a sindicância.");
@@ -392,6 +417,7 @@ export async function instaurarConselhoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await tx.ocorrenciaAluno.findFirst({
         where: {
           id: parsed.data.ocorrenciaAlunoId,
@@ -470,22 +496,23 @@ export async function registrarParecerConselhoAction(
   }
 
   try {
-    const conselho = await prisma.conselhoDisciplinar.findFirst({
-      where: { id: parsed.data.conselhoId, colegioId: context.colegioId },
-      select: {
-        id: true,
-        status: true,
-        ocorrenciaAluno: { select: { ocorrenciaId: true } },
-      },
-    });
-    if (!conselho) {
-      return actionError("Conselho não encontrado.");
-    }
-    if (!podeConcluirConselho(conselho.status)) {
-      return actionError("O conselho já foi concluído.");
-    }
+    const resultado = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { conselhoId: parsed.data.conselhoId });
+      const conselho = await tx.conselhoDisciplinar.findFirst({
+        where: { id: parsed.data.conselhoId, colegioId: context.colegioId },
+        select: {
+          id: true,
+          status: true,
+          ocorrenciaAluno: { select: { ocorrenciaId: true } },
+        },
+      });
+      if (!conselho) {
+        return actionError("Conselho não encontrado.");
+      }
+      if (!podeConcluirConselho(conselho.status)) {
+        return actionError("O conselho já foi concluído.");
+      }
 
-    await prisma.$transaction(async (tx) => {
       await tx.conselhoDisciplinar.update({
         where: { id: conselho.id },
         data: {
@@ -512,9 +539,13 @@ export async function registrarParecerConselhoAction(
         },
         tx,
       );
+      return { ocorrenciaId: conselho.ocorrenciaAluno.ocorrenciaId };
     });
+    if ("status" in resultado) {
+      return resultado;
+    }
 
-    revalidatePath(caminho(conselho.ocorrenciaAluno.ocorrenciaId));
+    revalidatePath(caminho(resultado.ocorrenciaId));
     return actionSuccess("Parecer do conselho registrado.");
   } catch {
     return actionError("Não foi possível registrar o parecer.");

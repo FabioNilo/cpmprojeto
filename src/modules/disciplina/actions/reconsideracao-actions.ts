@@ -37,6 +37,7 @@ import {
   prazoFinalReconsideracao,
   type CompetenciaReconsideracao,
 } from "../services/reconsideracao-rules";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -58,6 +59,7 @@ export async function solicitarReconsideracaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { sancaoId: parsed.data.sancaoId });
       const sancao = await tx.sancao.findFirst({
         where: {
           id: parsed.data.sancaoId,
@@ -200,6 +202,7 @@ export async function decidirReconsideracaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { reconsideracaoId: parsed.data.reconsideracaoId });
       const reconsideracao = await tx.reconsideracao.findFirst({
         where: {
           id: parsed.data.reconsideracaoId,
@@ -221,6 +224,7 @@ export async function decidirReconsideracaoAction(
             select: {
               id: true,
               status: true,
+              cumpridaEm: true,
               dias: true,
               impactoPontos: true,
               tipoSancaoCodigo: true,
@@ -270,6 +274,13 @@ export async function decidirReconsideracaoAction(
       const ordemAtual =
         ordemPorCodigo.get(reconsideracao.sancao.tipoSancaoCodigo) ?? 0;
 
+      // A sancao pode ter sido anulada ou retomada enquanto o pedido estava
+      // pendente: nesses casos o despacho nao mexe nos pontos de novo.
+      const situacao = reconsideracao.sancao.status;
+      if (situacao === "ANULADA" && deferir && parsed.data.novoTipoSancaoCodigo) {
+        throw new Error("SANCAO_JA_ANULADA");
+      }
+
       let novaSancaoId: string | null = null;
       if (deferir && parsed.data.novoTipoSancaoCodigo) {
         const novoTipo = tiposSancao.find(
@@ -303,7 +314,7 @@ export async function decidirReconsideracaoAction(
         seqDespacho,
       );
 
-      if (deferir) {
+      if (deferir && situacao !== "ANULADA") {
         // A sancao original e anulada; os efeitos ja estavam suspensos.
         await tx.sancao.update({
           where: { id: reconsideracao.sancaoId },
@@ -366,11 +377,13 @@ export async function decidirReconsideracaoAction(
           });
           novaSancaoId = nova.id;
         }
-      } else {
+      } else if (!deferir && situacao === "SUSPENSA") {
         // Indeferida: retomar os efeitos da sancao original.
         await tx.sancao.update({
           where: { id: reconsideracao.sancaoId },
-          data: { status: "ATIVA" },
+          data: {
+            status: reconsideracao.sancao.cumpridaEm ? "CUMPRIDA" : "ATIVA",
+          },
         });
         await tx.modificacaoSancao.create({
           data: {
@@ -452,13 +465,15 @@ function mapErro(error: unknown): ActionState {
     SEM_ACESSO: "Você não tem acesso a esta sanção.",
     RECONSIDERACAO_NAO_ENCONTRADA: "Reconsideração não encontrada.",
     RECONSIDERACAO_INDISPONIVEL:
-      "Já existe reconsideração pendente ou a sanção não permite.",
+      "Já existe reconsideração pendente, o pedido já foi decidido ou a sanção não permite. Outra pessoa pode ter acabado de alterar; atualize a página.",
     FORA_DO_PRAZO: "O prazo de 15 dias para reconsideração expirou.",
     NATUREZA_INDEFINIDA: "A decisão não tem natureza apurada.",
     SEM_COMPETENCIA:
       "Seu perfil não tem competência para decidir esta reconsideração (anexo A, seção 12).",
     SANCAO_INVALIDA: "Tipo de sanção inválido.",
     AGRAVA_SANCAO: "A decisão do recurso não pode agravar a sanção.",
+    SANCAO_JA_ANULADA:
+      "A sanção já foi anulada: não é possível aplicar outra por este pedido.",
   };
   if (error instanceof Error && mensagens[error.message]) {
     return actionError(mensagens[error.message]);

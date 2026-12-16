@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { prisma } from "@/db/prisma";
@@ -31,6 +32,7 @@ import {
 } from "../services/manifestacao-rules";
 import { podeConfirmarCienciaResultado } from "../services/solucao-rules";
 import { reavaliarOcorrencia } from "../services/ocorrencia-status-service";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -54,8 +56,12 @@ async function assertPodeAtuar(
   }
 }
 
-async function carregarProcesso(id: string, colegioId: string) {
-  return prisma.ocorrenciaAluno.findFirst({
+async function carregarProcesso(
+  tx: Prisma.TransactionClient,
+  id: string,
+  colegioId: string,
+) {
+  return tx.ocorrenciaAluno.findFirst({
     where: { id, ocorrencia: { colegioId } },
     select: {
       id: true,
@@ -93,7 +99,9 @@ export async function registrarManifestacaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );
@@ -171,7 +179,9 @@ export async function confirmarCienciaAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );
@@ -269,7 +279,9 @@ export async function avaliarManifestacaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await carregarProcesso(
+        tx,
         parsed.data.ocorrenciaAlunoId,
         context.colegioId,
       );

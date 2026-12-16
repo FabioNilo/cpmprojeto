@@ -623,7 +623,7 @@ model OcorrenciaAluno {
   ocorrenciaId           String              @map("ocorrencia_id") @db.Uuid
   alunoId                String              @map("aluno_id") @db.Uuid
   ordem                  Int
-  numeroProcesso         String?             @map("numero_processo")
+  numeroProcesso         String? @unique             @map("numero_processo")
   numeroSequencial       Int?                @map("numero_sequencial")
   anoNumeracao           Int?                @map("ano_numeracao")
   status                 StatusProcessoAluno @default(PENDENTE)
@@ -770,7 +770,7 @@ model Decisao {
   fundamentacao           String
   decididoPorId           String                @map("decidido_por_id") @db.Uuid
   decididoPorPerfilCodigo String                @map("decidido_por_perfil_codigo")
-  numero                  String?
+  numero                  String? @unique
   sequencial              Int?
   anoNumeracao            Int?                  @map("ano_numeracao")
   revogadoEm              DateTime?             @map("revogado_em")
@@ -850,7 +850,7 @@ model Sancao {
   // necessidadeEspecial) em vez de copiado do catalogo TipoSancao.impactoPontos.
   impactoManual     Boolean      @default(false) @map("impacto_manual")
   status            StatusSancao @default(ATIVA)
-  numeroPublicacao  String?      @map("numero_publicacao")
+  numeroPublicacao  String? @unique      @map("numero_publicacao")
   sequencial        Int?
   anoNumeracao      Int?         @map("ano_numeracao")
   observacao        String?
@@ -961,7 +961,7 @@ model Reconsideracao {
   decididaEm              DateTime?            @map("decidida_em")
   novoTipoSancaoCodigo    String?              @map("novo_tipo_sancao_codigo")
   novosDias               Int?                 @map("novos_dias")
-  numero                  String?
+  numero                  String? @unique
   sequencial              Int?
   anoNumeracao            Int?                 @map("ano_numeracao")
   createdAt               DateTime             @default(now()) @map("created_at")
@@ -1030,7 +1030,7 @@ model Sindicancia {
   id              String            @id @default(uuid()) @db.Uuid
   ocorrenciaId    String            @map("ocorrencia_id") @db.Uuid
   colegioId       String            @map("colegio_id") @db.Uuid
-  numero          String?
+  numero          String? @unique
   sequencial      Int?
   anoNumeracao    Int?              @map("ano_numeracao")
   objeto          String
@@ -1055,7 +1055,7 @@ model ConselhoDisciplinar {
   id                String         @id @default(uuid()) @db.Uuid
   ocorrenciaAlunoId String         @map("ocorrencia_aluno_id") @db.Uuid
   colegioId         String         @map("colegio_id") @db.Uuid
-  numero            String?
+  numero            String? @unique
   sequencial        Int?
   anoNumeracao      Int?           @map("ano_numeracao")
   objeto            String

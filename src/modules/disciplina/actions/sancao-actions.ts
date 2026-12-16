@@ -38,6 +38,7 @@ import {
   podeSuspenderEfeitos,
   resolverImpactoSancao,
 } from "../services/sancao-rules";
+import { travarOcorrencia } from "../services/trava-ocorrencia";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -98,6 +99,7 @@ export async function aplicarSancaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const processo = await tx.ocorrenciaAluno.findFirst({
         where: {
           id: parsed.data.ocorrenciaAlunoId,
@@ -247,6 +249,7 @@ async function carregarSancao(
     select: {
       id: true,
       status: true,
+      cumpridaEm: true,
       impactoPontos: true,
       tipoSancaoCodigo: true,
       ocorrenciaAluno: { select: { alunoId: true, ocorrenciaId: true } },
@@ -271,6 +274,7 @@ export async function anularSancaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const sancao = await carregarSancao(
         tx,
         parsed.data.sancaoId,
@@ -296,18 +300,21 @@ export async function anularSancaoAction(
           registradoPorId: context.usuarioId,
         },
       });
-      await tx.movimentoPontuacao.create({
-        data: {
-          alunoId: sancao.ocorrenciaAluno.alunoId,
-          colegioId: context.colegioId,
-          tipo: "AJUSTE_ADMINISTRATIVO",
-          valor: valorMovimentoCompensatorio(Number(sancao.impactoPontos)),
-          origemTipo: "sancao_anulacao",
-          origemId: sancao.id,
-          descricao: `Anulação da sanção ${sancao.tipoSancaoCodigo}: ${parsed.data.motivo}`,
-          registradoPorId: context.usuarioId,
-        },
-      });
+      // Sancao suspensa ja teve os pontos devolvidos na suspensao.
+      if (sancao.status !== "SUSPENSA") {
+        await tx.movimentoPontuacao.create({
+          data: {
+            alunoId: sancao.ocorrenciaAluno.alunoId,
+            colegioId: context.colegioId,
+            tipo: "AJUSTE_ADMINISTRATIVO",
+            valor: valorMovimentoCompensatorio(Number(sancao.impactoPontos)),
+            origemTipo: "sancao_anulacao",
+            origemId: sancao.id,
+            descricao: `Anulação da sanção ${sancao.tipoSancaoCodigo}: ${parsed.data.motivo}`,
+            registradoPorId: context.usuarioId,
+          },
+        });
+      }
 
       await registerAudit(
         {
@@ -349,6 +356,7 @@ export async function registrarCumprimentoSancaoAction(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const sancao = await carregarSancao(
         tx,
         parsed.data.sancaoId,
@@ -414,6 +422,7 @@ async function alternarEfeitos(
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
+      await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
       const sancao = await carregarSancao(
         tx,
         parsed.data.sancaoId,
@@ -433,7 +442,13 @@ async function alternarEfeitos(
       const impacto = Number(sancao.impactoPontos);
       await tx.sancao.update({
         where: { id: sancao.id },
-        data: { status: suspender ? "SUSPENSA" : "ATIVA" },
+        data: {
+          status: suspender
+            ? "SUSPENSA"
+            : sancao.cumpridaEm
+              ? "CUMPRIDA"
+              : "ATIVA",
+        },
       });
       await tx.modificacaoSancao.create({
         data: {
@@ -508,7 +523,8 @@ function mapErro(error: unknown): ActionState {
     DECISAO_NAO_ENCONTRADA: "Decisão não encontrada no colégio ativo.",
     DECISAO_SEM_SANCAO: "A decisão não prevê sanção.",
     SANCAO_NAO_ENCONTRADA: "Sanção não encontrada.",
-    SANCAO_INDISPONIVEL: "A sanção não está neste estado.",
+    SANCAO_INDISPONIVEL:
+      "A sanção não está neste estado. Outra pessoa pode ter acabado de alterar; atualize a página.",
     SANCAO_INVALIDA: "Tipo de sanção inválido.",
     SEM_COMPETENCIA:
       "Seu perfil não tem competência para esta sanção (anexo A, seção 7).",

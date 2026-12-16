@@ -19,6 +19,7 @@ import { classificarFaixa } from "../services/faixa-comportamento";
 import { canonicalJson } from "../services/ficha-hash";
 import { resumoPontuacao } from "../services/pontuacao";
 import { carregarFaixas } from "../queries/list-comportamento";
+import { travarAluno } from "../services/trava-ocorrencia";
 
 function iso(d: Date): string {
   return d.toISOString();
@@ -255,20 +256,21 @@ export async function gerarFichaAction(
       .update(canonicalJson(conteudoBase))
       .digest("hex");
 
-    const maxV = await prisma.fichaDisciplinar.aggregate({
-      where: { alunoId, colegioId: context.colegioId },
-      _max: { versao: true },
-    });
-    const versao = (maxV._max.versao ?? 0) + 1;
-
-    const conteudo = {
-      ...conteudoBase,
-      geradoEm: new Date().toISOString(),
-      versao,
-      hash,
-    };
-
     const ficha = await prisma.$transaction(async (tx) => {
+      await travarAluno(tx, alunoId);
+      const maxV = await tx.fichaDisciplinar.aggregate({
+        where: { alunoId, colegioId: context.colegioId },
+        _max: { versao: true },
+      });
+      const versao = (maxV._max.versao ?? 0) + 1;
+
+      const conteudo = {
+        ...conteudoBase,
+        geradoEm: new Date().toISOString(),
+        versao,
+        hash,
+      };
+
       const criada = await tx.fichaDisciplinar.create({
         data: {
           alunoId,
