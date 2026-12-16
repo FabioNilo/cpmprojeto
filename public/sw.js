@@ -1,6 +1,6 @@
 // So serve o aviso de "sem internet". De proposito, nao guarda paginas nem
 // respostas do sistema: dados de alunos nunca ficam no aparelho.
-const CACHE = "cpm-offline-v1";
+const CACHE = "cpm-offline-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {
