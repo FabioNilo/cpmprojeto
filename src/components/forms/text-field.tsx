@@ -6,6 +6,7 @@ type TextFieldProps = {
   placeholder?: string;
   defaultValue?: string;
   autoComplete?: string;
+  ref?: React.Ref<HTMLInputElement>;
 };
 
 export function TextField({
@@ -16,6 +17,7 @@ export function TextField({
   placeholder,
   defaultValue,
   autoComplete,
+  ref,
 }: TextFieldProps) {
   return (
     <label className="block">
@@ -28,6 +30,7 @@ export function TextField({
         defaultValue={defaultValue}
         name={name}
         placeholder={placeholder}
+        ref={ref}
         required={required}
         type={type}
       />
