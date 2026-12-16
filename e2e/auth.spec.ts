@@ -23,17 +23,17 @@ test("login com credenciais do seed abre o dashboard", async ({ page }) => {
   await page.getByRole("button", { name: "Entrar" }).click();
 
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole("navigation", { name: /navegacao/i })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
 });
 
 test("credencial invalida mantem o usuario no login com mensagem generica", async ({
   page,
 }) => {
   await page.goto("/login");
-  await page.locator('input[name="identifier"]').fill("nao.existe");
+  await page.locator('input[name="identifier"]').fill(`nao.existe.${Date.now()}`);
   await page.locator('input[name="password"]').fill("SenhaErrada@1");
   await page.getByRole("button", { name: "Entrar" }).click();
 
-  await expect(page.getByText("CPF/usuario ou senha invalidos.")).toBeVisible();
+  await expect(page.getByText("CPF/usuário ou senha inválidos.")).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
