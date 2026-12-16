@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 
 import type { ActionState } from "@/lib/actions/action-state";
 
+import { MarcadorErroFormulario } from "./marcador-erro-formulario";
+
 type ActionFeedbackProps = {
   state: ActionState;
 };
@@ -18,14 +20,18 @@ export function ActionFeedback({ state }: ActionFeedbackProps) {
     }
   }, [state]);
 
+  const marcador = <MarcadorErroFormulario erro={state.status === "error"} />;
+
   if (!state.message || state.status === "idle") {
-    return null;
+    return marcador;
   }
 
   const sucesso = state.status === "success";
 
   return (
-    <p
+    <>
+      {marcador}
+      <p
       className={`anim-confirmacao flex scroll-mb-24 items-start gap-2 rounded-md border px-3 py-2 text-sm ${
         sucesso
           ? "border-emerald-200 bg-emerald-50 text-emerald-800"
@@ -39,5 +45,6 @@ export function ActionFeedback({ state }: ActionFeedbackProps) {
       </span>
       <span className="min-w-0 break-words">{state.message}</span>
     </p>
+    </>
   );
 }

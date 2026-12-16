@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { MarcadorErroFormulario } from "@/components/forms/marcador-erro-formulario";
 import {
   confirmPasswordResetAction,
   type ConfirmResetState,
@@ -67,6 +68,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           type="password"
         />
       </div>
+      <MarcadorErroFormulario erro={Boolean(state.error)} />
       {state.error ? (
         <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.error}
