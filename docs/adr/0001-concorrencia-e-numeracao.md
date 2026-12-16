@@ -47,6 +47,10 @@ antes se já há duplicados: ela roda na subida do contêiner e, se falhar, o ap
 - Índices únicos na migration `20261216150000`. Antes de publicar, rodar
   `docs/sql/previa-duplicidades.sql`.
 
+- Os índices de número valem só para o que o sistema gera. O histórico importado repete
+  número de processo e compartilha boletim; a primeira publicação falhou por isso
+  (16/12/2026). **Conferir regra nova de banco sempre contra os dados reais.**
+
 ### Ficou em aberto
 - Várias sindicâncias, conselhos ou afastamentos abertos para o mesmo caso: *a confirmar*.
 - Reativar aluno num colégio sem olhar o vínculo ativo em outro: *a confirmar*.

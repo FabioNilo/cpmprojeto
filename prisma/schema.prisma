@@ -623,7 +623,7 @@ model OcorrenciaAluno {
   ocorrenciaId           String              @map("ocorrencia_id") @db.Uuid
   alunoId                String              @map("aluno_id") @db.Uuid
   ordem                  Int
-  numeroProcesso         String? @unique             @map("numero_processo")
+  numeroProcesso         String?             @map("numero_processo")
   numeroSequencial       Int?                @map("numero_sequencial")
   anoNumeracao           Int?                @map("ano_numeracao")
   status                 StatusProcessoAluno @default(PENDENTE)
@@ -850,7 +850,7 @@ model Sancao {
   // necessidadeEspecial) em vez de copiado do catalogo TipoSancao.impactoPontos.
   impactoManual     Boolean      @default(false) @map("impacto_manual")
   status            StatusSancao @default(ATIVA)
-  numeroPublicacao  String? @unique      @map("numero_publicacao")
+  numeroPublicacao  String?      @map("numero_publicacao")
   sequencial        Int?
   anoNumeracao      Int?         @map("ano_numeracao")
   observacao        String?

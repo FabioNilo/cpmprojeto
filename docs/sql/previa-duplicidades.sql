@@ -4,13 +4,13 @@ SET search_path TO cpm;
 BEGIN TRANSACTION READ ONLY;
 
 SELECT 'numero de processo repetido' AS problema, numero_processo AS chave, count(*) AS vezes
-  FROM ocorrencia_alunos WHERE numero_processo IS NOT NULL GROUP BY 2 HAVING count(*) > 1
+  FROM ocorrencia_alunos WHERE numero_processo IS NOT NULL AND numero_sequencial IS NOT NULL GROUP BY 2 HAVING count(*) > 1
 UNION ALL
 SELECT 'numero de decisao repetido', numero, count(*)
   FROM decisoes WHERE numero IS NOT NULL GROUP BY 2 HAVING count(*) > 1
 UNION ALL
 SELECT 'numero de boletim repetido', numero_publicacao, count(*)
-  FROM sancoes WHERE numero_publicacao IS NOT NULL GROUP BY 2 HAVING count(*) > 1
+  FROM sancoes WHERE numero_publicacao LIKE '%-BI/%' GROUP BY 2 HAVING count(*) > 1
 UNION ALL
 SELECT 'numero de despacho repetido', numero, count(*)
   FROM reconsideracoes WHERE numero IS NOT NULL GROUP BY 2 HAVING count(*) > 1
