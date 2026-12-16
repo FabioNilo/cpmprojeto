@@ -207,7 +207,7 @@ export default async function ComportamentoPage({
         <div className="mt-4 flex items-center justify-center gap-3 text-sm">
           {paginaAtual > 1 ? (
             <Link
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-slate-300 bg-white inline-flex h-10 items-center px-4 font-semibold text-slate-700 hover:bg-slate-50"
               href={paramsPagina(paginaAtual - 1)}
             >
               Anterior
@@ -218,7 +218,7 @@ export default async function ComportamentoPage({
           </span>
           {paginaAtual < totalPaginas ? (
             <Link
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-slate-300 bg-white inline-flex h-10 items-center px-4 font-semibold text-slate-700 hover:bg-slate-50"
               href={paramsPagina(paginaAtual + 1)}
             >
               Próxima

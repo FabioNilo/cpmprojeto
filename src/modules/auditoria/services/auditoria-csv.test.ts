@@ -18,11 +18,11 @@ describe("toAuditoriaCsv", () => {
     const [header, linha] = csv.split("\r\n");
     expect(header).toBe("data_hora;acao;entidade;entidade_id;usuario;ip");
     expect(linha).toBe(
-      "2026-08-30T12:00:00.000Z;LOGIN_SUCESSO;sessoes;abc;Fulano;10.0.0.1",
+      "30/08/2026 09:00:00;LOGIN_SUCESSO;sessoes;abc;Fulano;10.0.0.1",
     );
   });
 
-  it("usa campo vazio para valores ausentes", () => {
+  it("RNF-F2: CSV no horario da Bahia; usa campo vazio para valores ausentes", () => {
     const csv = toAuditoriaCsv([
       {
         dataHora: new Date("2026-01-01T00:00:00.000Z"),
@@ -34,7 +34,7 @@ describe("toAuditoriaCsv", () => {
       },
     ]);
 
-    expect(csv.split("\r\n")[1]).toBe("2026-01-01T00:00:00.000Z;LOGOUT;;;;");
+    expect(csv.split("\r\n")[1]).toBe("31/12/2025 21:00:00;LOGOUT;;;;");
   });
 
   it("escapa separador, aspas e quebras de linha", () => {

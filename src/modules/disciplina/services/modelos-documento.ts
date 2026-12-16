@@ -1,3 +1,4 @@
+import { formatarData, formatarDataHoraSegundos } from "@/lib/datas";
 import type { DocumentoSpec } from "@/lib/pdf/pm-documento";
 
 export const TIPOS_DOCUMENTO = [
@@ -40,7 +41,7 @@ function dataBR(valor: string | Date | null | undefined): string {
   if (!valor) return "-";
   const d = valor instanceof Date ? valor : new Date(valor);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleDateString("pt-BR");
+  return formatarData(d);
 }
 
 // Junta posto/graduacao (opcional) ao nome, como aparece no formulario em
@@ -94,7 +95,7 @@ export function modeloTermoCiencia(d: DadosTermoCiencia): DocumentoSpec {
         valor: d.sobre === "DECISAO" ? "Resultado" : "Comunicação",
       },
       { rotulo: "Meio", valor: d.meio },
-      { rotulo: "Data e hora", valor: new Date(d.dataCiencia).toLocaleString("pt-BR") },
+      { rotulo: "Data e hora", valor: formatarDataHoraSegundos(d.dataCiencia) },
       { rotulo: "Registrada por", valor: d.confirmadaPor },
     ],
     paragrafos: [

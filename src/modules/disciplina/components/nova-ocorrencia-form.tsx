@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { ActionFeedback } from "@/components/forms/action-feedback";
 import { SelectField } from "@/components/forms/select-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextField } from "@/components/forms/text-field";
 import { idleActionState } from "@/lib/actions/action-state";
+import { paraCampoDataHora } from "@/lib/datas";
 import { SeletorAlunos } from "@/modules/alunos/components/seletor-alunos";
 
 import { createOcorrenciaAction } from "../actions/ocorrencia-actions";
@@ -48,6 +49,14 @@ export function NovaOcorrenciaForm({
   );
   const [motivoSugeridoId, setMotivoSugeridoId] = useState("");
   const [descricao, setDescricao] = useState("");
+  const dataHora = useRef<HTMLInputElement>(null);
+
+  // Preenchido so no navegador, depois da hidratacao: o HTML do servidor nao
+  // tem hora, entao nao ha divergencia. Nao sobrescreve o que ja foi digitado.
+  useEffect(() => {
+    const campo = dataHora.current;
+    if (campo && !campo.value) campo.value = paraCampoDataHora(new Date());
+  }, []);
 
   return (
     <form action={formAction} className="grid gap-4 md:grid-cols-2">
@@ -55,6 +64,7 @@ export function NovaOcorrenciaForm({
       <TextField
         label="Data e hora do fato"
         name="dataOcorrencia"
+        ref={dataHora}
         required
         type="datetime-local"
       />

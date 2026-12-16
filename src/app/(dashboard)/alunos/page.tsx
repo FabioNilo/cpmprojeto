@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FormSection } from "@/components/forms/form-section";
 import { AdminPage } from "@/components/layout/admin-page";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { diaBahia } from "@/lib/datas";
 import { CreateAlunoForm } from "@/modules/alunos/components/create-aluno-form";
 import { FiltroTurmaSala } from "@/modules/alunos/components/filtro-turma-sala";
 import { TransferAlunoForm } from "@/modules/alunos/components/transfer-aluno-form";
@@ -60,7 +61,7 @@ export default async function AlunosPage({
   ]);
 
   const nomesTurmas = turmas.map((t) => t.nome);
-  const defaultTransferDate = new Date().toISOString().slice(0, 10);
+  const defaultTransferDate = diaBahia();
 
   const alunosParaTransferencia = resultado.linhas
     .filter((a) => a.vinculoStatus === "ATIVO")

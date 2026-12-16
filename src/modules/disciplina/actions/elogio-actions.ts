@@ -8,6 +8,7 @@ import {
   actionSuccess,
   type ActionState,
 } from "@/lib/actions/action-state";
+import { anoBahia } from "@/lib/datas";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
@@ -61,7 +62,7 @@ export async function registrarElogioAction(
 
       // Elogio ja nasce um-por-aluno: numeracao oficial atribuida na hora do
       // registro, sem etapa de "envio" separada (nao ha rascunho aqui).
-      const ano = new Date().getFullYear();
+      const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
         context.colegioId,

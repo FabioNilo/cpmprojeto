@@ -7,6 +7,7 @@ import { SelectField } from "@/components/forms/select-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextAreaField } from "@/components/forms/textarea-field";
 import { idleActionState } from "@/lib/actions/action-state";
+import { formatarDataHora } from "@/lib/datas";
 
 import {
   registrarDecisaoAction,
@@ -65,13 +66,6 @@ type AnaliseProcessoProps = {
     tiposSancao: OpcaoSancao[];
   };
 };
-
-function formatarData(valor: Date | string): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(valor));
-}
 
 const RESULTADO_LABEL: Record<string, string> = {
   PROCEDENTE: "Procedente (segue para sanção)",
@@ -139,7 +133,7 @@ export function AnaliseProcesso({
                   ({e.natureza}) — {e.transgressao.descricao}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {formatarData(e.createdAt)} · por {e.registradoPor.nome}
+                  {formatarDataHora(e.createdAt)} · por {e.registradoPor.nome}
                 </p>
                 {e.fundamentacao ? (
                   <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
@@ -222,7 +216,7 @@ export function AnaliseProcesso({
             {RESULTADO_LABEL[decisao.resultado] ?? decisao.resultado}
           </p>
           <p className="text-xs text-slate-500">
-            {formatarData(decisao.createdAt)} · por {decisao.decididoPor.nome} (
+            {formatarDataHora(decisao.createdAt)} · por {decisao.decididoPor.nome} (
             {decisao.decididoPorPerfilCodigo})
           </p>
           {decisao.naturezaApurada ? (

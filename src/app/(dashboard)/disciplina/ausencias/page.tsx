@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AdminPage } from "@/components/layout/admin-page";
+import { formatarDataHora } from "@/lib/datas";
 import { AnalisarAusenciaForm } from "@/modules/ausencias/components/analisar-ausencia-form";
 import { listAvisosEscola } from "@/modules/ausencias/queries/ausencias";
 import {
@@ -12,14 +13,6 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 
 export const dynamic = "force-dynamic";
-
-function dataHora(d: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "America/Bahia",
-  }).format(d);
-}
 
 const COR_STATUS = {
   PENDENTE: "bg-amber-100 text-amber-900",
@@ -100,7 +93,7 @@ export default async function AusenciasPage({
                       {descreverPeriodo(a)} · informado por{" "}
                       {a.responsavel.usuario.nome}
                       {a.responsavel.telefone ? ` (${a.responsavel.telefone})` : ""} em{" "}
-                      {dataHora(a.criadoEm)}
+                      {formatarDataHora(a.criadoEm)}
                     </p>
                   </div>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${COR_STATUS[a.status]}`}>
@@ -128,7 +121,7 @@ export default async function AusenciasPage({
                 )}
                 {a.analisadoEm ? (
                   <p className="mt-2 rounded-md bg-slate-50 p-2 text-sm text-slate-700">
-                    {rotuloStatusAusencia(a.status)} em {dataHora(a.analisadoEm)}
+                    {rotuloStatusAusencia(a.status)} em {formatarDataHora(a.analisadoEm)}
                     {a.analisadoPor ? ` por ${a.analisadoPor.nome}` : ""}
                     {a.parecer ? ` — ${a.parecer}` : ""}
                   </p>

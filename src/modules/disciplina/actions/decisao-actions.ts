@@ -8,6 +8,7 @@ import {
   actionSuccess,
   type ActionState,
 } from "@/lib/actions/action-state";
+import { anoBahia } from "@/lib/datas";
 import { isUniqueConstraintError } from "@/lib/db/prisma-errors";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
@@ -353,7 +354,7 @@ export async function registrarDecisaoAction(
         processo.enquadramentos.map((e) => e.natureza),
       );
 
-      const ano = new Date().getFullYear();
+      const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
         context.colegioId,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { diaBahia } from "@/lib/datas";
 import { listAuditoriaParaExport } from "@/modules/auditoria/queries/list-auditoria";
 import {
   AUDITORIA_EXPORT_LIMIT,
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
 
   const bom = String.fromCharCode(0xfeff);
   const csv = `${bom}${toAuditoriaCsv(registros)}`;
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = diaBahia();
 
   return new NextResponse(csv, {
     headers: {

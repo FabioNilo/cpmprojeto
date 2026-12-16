@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 
 import { buscarAlunosParaSelecaoAction } from "../actions/buscar-alunos-action";
 import type { AlunoOpcao } from "../queries/search-alunos";
+import { temFiltroDeSelecao } from "../services/selecao-alunos";
 
 type Props = {
   name: string; // nome do campo submetido (ex.: "alunoIds" ou "alunoId")
@@ -30,18 +31,29 @@ export function SeletorAlunos({
   const [opcoes, setOpcoes] = useState<AlunoOpcao[]>([]);
   const [selecionados, setSelecionados] = useState<AlunoOpcao[]>([]);
   const [carregou, setCarregou] = useState(false);
+  const [cortado, setCortado] = useState(false);
+  const [semFiltro, setSemFiltro] = useState(false);
   const [pendente, iniciar] = useTransition();
 
   const salas = serie ? (salasPorSerie[serie] ?? []) : todasSalas;
 
   const buscar = () => {
+    const filtro = {
+      serie: serie || undefined,
+      sala: sala || undefined,
+      termo: termo.trim() || undefined,
+    };
+    if (!temFiltroDeSelecao(filtro)) {
+      setSemFiltro(true);
+      setCarregou(false);
+      setOpcoes([]);
+      return;
+    }
+    setSemFiltro(false);
     iniciar(async () => {
-      const resultado = await buscarAlunosParaSelecaoAction({
-        serie: serie || undefined,
-        sala: sala || undefined,
-        termo: termo || undefined,
-      });
-      setOpcoes(resultado);
+      const resultado = await buscarAlunosParaSelecaoAction(filtro);
+      setOpcoes(resultado.alunos);
+      setCortado(resultado.cortado);
       setCarregou(true);
     });
   };
@@ -109,6 +121,13 @@ export function SeletorAlunos({
           <input
             className="h-11 w-full rounded-md border border-slate-300 px-2 text-sm sm:h-9 sm:min-w-40"
             onChange={(e) => setTermo(e.target.value)}
+            onKeyDown={(e) => {
+              // Sem isto, a tecla "buscar" do teclado enviaria o formulario.
+              if (e.key === "Enter") {
+                e.preventDefault();
+                buscar();
+              }
+            }}
             placeholder="opcional"
             type="search"
             value={termo}
@@ -145,7 +164,21 @@ export function SeletorAlunos({
         </div>
       ) : null}
 
-      {carregou ? (
+      {carregou && cortado ? (
+        <p
+          className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          role="status"
+        >
+          Mostrando só os primeiros {opcoes.length} alunos. Escolha a sala ou
+          digite o nome para ver os demais.
+        </p>
+      ) : null}
+
+      {semFiltro ? (
+        <p className="text-sm text-amber-800" role="alert">
+          Escolha uma turma ou sala, ou digite um nome ou matrícula.
+        </p>
+      ) : carregou ? (
         opcoes.length === 0 ? (
           <p className="text-sm text-slate-500">
             Nenhum aluno para esse filtro.
@@ -181,7 +214,7 @@ export function SeletorAlunos({
         )
       ) : (
         <p className="text-xs text-slate-500">
-          Selecione a turma/sala e clique em “Buscar alunos”.
+          Selecione a turma/sala ou digite um nome e clique em “Buscar alunos”.
         </p>
       )}
 

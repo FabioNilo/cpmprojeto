@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { formatarData, formatarDataHora } from "@/lib/datas";
 import { AvisosDoResponsavel } from "@/modules/ausencias/components/avisos-do-responsavel";
 import { listAvisosDoResponsavel } from "@/modules/ausencias/queries/ausencias";
 import { listNotificacoesResponsavel } from "@/modules/notificacoes/queries/list-notificacoes-responsavel";
@@ -10,17 +11,6 @@ import { listFilhosComProcessos } from "@/modules/responsaveis/queries/portal";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
 
 export const dynamic = "force-dynamic";
-
-function formatarData(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(valor);
-}
-
-function formatarDataHora(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(valor);
-}
 
 const SITUACAO_LABEL: Record<string, string> = {
   PENDENTE: "Aguardando análise",
