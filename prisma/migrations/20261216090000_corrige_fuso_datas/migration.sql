@@ -2,8 +2,10 @@
 -- como UTC, mas foram digitados no horario da Bahia (UTC-3).
 --
 -- Entram:
---   1. "Data do fato" das comunicacoes criadas pelo formulario (tem
---      CRIACAO_OCORRENCIA na auditoria);
+--   1. "Data do fato" das comunicacoes criadas pelo formulario no servidor de
+--      producao (CRIACAO_OCORRENCIA na auditoria, com IP que nao e o da propria
+--      maquina). Registro com IP ::1/127.0.0.1 veio de um servidor local, no
+--      fuso da Bahia, e ja foi gravado certo;
 --   2. datas sem hora gravadas exatamente a meia-noite UTC (importacao do
 --      historico, inicio de afastamento, transferencia de aluno), que passariam
 --      a aparecer no dia anterior.
@@ -23,13 +25,15 @@ WHERE o."data_ocorrencia"::time = TIME '00:00'
    OR o."enviada_em"::time = TIME '00:00'
    OR o."encerrada_em"::time = TIME '00:00'
    OR EXISTS (SELECT 1 FROM "auditoria" a
-              WHERE a."acao" = 'CRIACAO_OCORRENCIA' AND a."entidade_id" = o."id"::text);
+              WHERE a."acao" = 'CRIACAO_OCORRENCIA' AND a."entidade_id" = o."id"::text
+                AND COALESCE(a."ip", '') NOT IN ('::1', '127.0.0.1', '::ffff:127.0.0.1'));
 
 UPDATE "ocorrencias" o
 SET "data_ocorrencia" = o."data_ocorrencia" + INTERVAL '3 hours'
 WHERE o."data_ocorrencia"::time = TIME '00:00'
    OR EXISTS (SELECT 1 FROM "auditoria" a
-              WHERE a."acao" = 'CRIACAO_OCORRENCIA' AND a."entidade_id" = o."id"::text);
+              WHERE a."acao" = 'CRIACAO_OCORRENCIA' AND a."entidade_id" = o."id"::text
+                AND COALESCE(a."ip", '') NOT IN ('::1', '127.0.0.1', '::ffff:127.0.0.1'));
 
 UPDATE "ocorrencias" SET "enviada_em" = "enviada_em" + INTERVAL '3 hours'
 WHERE "enviada_em"::time = TIME '00:00';

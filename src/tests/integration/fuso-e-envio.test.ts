@@ -286,9 +286,24 @@ describe("migration 20261216090000_corrige_fuso_datas", () => {
     const formularioMeiaNoite = await criar("2026-12-01T00:00:00Z");
     const importada = await criar("2025-03-06T00:00:00Z", "2025-03-06T00:00:00Z");
     const jaCerta = await criar("2025-03-06T03:00:00Z");
+    // Registrada por um servidor local no fuso da Bahia: ja esta certa.
+    const doServidorLocal = await criar("2026-09-01T11:23:00Z");
+    await prisma.auditoria.create({
+      data: {
+        acao: "CRIACAO_OCORRENCIA",
+        entidade: "ocorrencias",
+        entidadeId: doServidorLocal.id,
+        ip: "::1",
+      },
+    });
     for (const o of [doFormulario, formularioMeiaNoite]) {
       await prisma.auditoria.create({
-        data: { acao: "CRIACAO_OCORRENCIA", entidade: "ocorrencias", entidadeId: o.id },
+        data: {
+          acao: "CRIACAO_OCORRENCIA",
+          entidade: "ocorrencias",
+          entidadeId: o.id,
+          ip: "187.68.198.100",
+        },
       });
     }
     const vinculo = await prisma.alunoVinculoColegio.findFirstOrThrow({
@@ -357,6 +372,7 @@ describe("migration 20261216090000_corrige_fuso_datas", () => {
       "2025-03-06T03:00:00.000Z",
     ]);
     expect((await ler(jaCerta.id))[0]).toBe("2025-03-06T03:00:00.000Z");
+    expect((await ler(doServidorLocal.id))[0]).toBe("2026-09-01T11:23:00.000Z");
     const vinculoDepois = await prisma.alunoVinculoColegio.findUniqueOrThrow({
       where: { id: vinculo.id },
     });
