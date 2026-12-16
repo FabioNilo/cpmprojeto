@@ -8,6 +8,7 @@ import {
   actionSuccess,
   type ActionState,
 } from "@/lib/actions/action-state";
+import { anoBahia } from "@/lib/datas";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
@@ -255,7 +256,7 @@ export async function instaurarSindicanciaAction(
       if (!ocorrencia) {
         throw new Error("OCORRENCIA_NAO_ENCONTRADA");
       }
-      const ano = new Date().getFullYear();
+      const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
         context.colegioId,
@@ -405,7 +406,7 @@ export async function instaurarConselhoAction(
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
-      const ano = new Date().getFullYear();
+      const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
         context.colegioId,

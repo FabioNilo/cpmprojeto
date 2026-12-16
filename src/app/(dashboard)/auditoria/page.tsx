@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AdminPage } from "@/components/layout/admin-page";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { formatarDataHoraSegundos } from "@/lib/datas";
 import { AuditoriaFiltros } from "@/modules/auditoria/components/auditoria-filtros";
 import { listAuditoria, listAuditoriaFacets } from "@/modules/auditoria/queries/list-auditoria";
 import {
@@ -14,13 +15,6 @@ import { requirePermission } from "@/modules/rbac/services/rbac-service";
 export const dynamic = "force-dynamic";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-
-function formatDataHora(value: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "medium",
-  }).format(value);
-}
 
 export default async function AuditoriaPage({
   searchParams,
@@ -48,7 +42,7 @@ export default async function AuditoriaPage({
   const columns: Column<RegistroRow>[] = [
     {
       header: "Data e hora",
-      render: (registro) => formatDataHora(registro.dataHora),
+      render: (registro) => formatarDataHoraSegundos(registro.dataHora),
     },
     { header: "Ação", render: (registro) => registro.acao },
     { header: "Entidade", render: (registro) => registro.entidade ?? "-" },

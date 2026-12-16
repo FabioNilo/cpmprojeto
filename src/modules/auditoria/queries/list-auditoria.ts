@@ -46,10 +46,10 @@ export function buildAuditoriaWhere(
   if (filtros.de || filtros.ate) {
     const dataHora: { gte?: Date; lte?: Date } = {};
     if (filtros.de) {
-      dataHora.gte = new Date(`${filtros.de}T00:00:00`);
+      dataHora.gte = new Date(`${filtros.de}T00:00:00-03:00`);
     }
     if (filtros.ate) {
-      dataHora.lte = new Date(`${filtros.ate}T23:59:59.999`);
+      dataHora.lte = new Date(`${filtros.ate}T23:59:59.999-03:00`);
     }
     where.dataHora = dataHora;
   }

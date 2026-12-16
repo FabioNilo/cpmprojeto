@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { AdminPage } from "@/components/layout/admin-page";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { formatarDataHora, paraCampoDataHora } from "@/lib/datas";
 import { ArquivarOcorrenciaForm } from "@/modules/disciplina/components/arquivar-ocorrencia-form";
 import { EditarOcorrenciaForm } from "@/modules/disciplina/components/editar-ocorrencia-form";
 import {
@@ -65,21 +66,6 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
 
 export const dynamic = "force-dynamic";
-
-function formatarDataHora(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "America/Bahia",
-  }).format(valor);
-}
-
-function formatarData(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(valor);
-}
 
 function DocLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -189,7 +175,7 @@ export default async function OcorrenciaDetalhePage({
           aluno: processo.aluno.nome,
           numero: processo.numeroProcesso ?? "",
           tipo: rotuloTipoOcorrencia(ocorrencia.tipo),
-          data: formatarData(ocorrencia.dataOcorrencia),
+          data: formatarDataHora(ocorrencia.dataOcorrencia),
           resumo: resumoPadrao(ocorrencia.descricao),
           link: linkPortalProcesso(process.env.APP_URL, processo.id),
           colegio: colegio?.nome ?? context.colegioNome,
@@ -257,7 +243,7 @@ export default async function OcorrenciaDetalhePage({
           <InfoRow label="Tipo" value={ocorrencia.tipo} />
           <InfoRow
             label="Data do fato"
-            value={formatarData(ocorrencia.dataOcorrencia)}
+            value={formatarDataHora(ocorrencia.dataOcorrencia)}
           />
           <InfoRow label="Local" value={ocorrencia.local ?? "-"} />
           <InfoRow label="Comunicante" value={ocorrencia.comunicante.nome} />
@@ -268,7 +254,7 @@ export default async function OcorrenciaDetalhePage({
           {ocorrencia.enviadaEm ? (
             <InfoRow
               label="Enviada em"
-              value={formatarData(ocorrencia.enviadaEm)}
+              value={formatarDataHora(ocorrencia.enviadaEm)}
             />
           ) : null}
           {ocorrencia.motivoArquivamento ? (
@@ -393,7 +379,7 @@ export default async function OcorrenciaDetalhePage({
                         className="rounded-md border border-slate-100 bg-slate-50 p-3"
                       >
                         <p className="text-xs text-slate-500">
-                          {m.tipo} · {formatarData(m.createdAt)} · por{" "}
+                          {m.tipo} · {formatarDataHora(m.createdAt)} · por{" "}
                           {m.autor.nome}
                           {m.viaPresencial
                             ? ` (registrada por ${m.registradoPor.nome})`
@@ -419,7 +405,7 @@ export default async function OcorrenciaDetalhePage({
                 ) : (
                   processo.ciencias.map((c) => (
                     <p key={c.id} className="text-sm text-slate-800">
-                      {rotuloCiencia(c.sobre)} · {c.meio} · {formatarData(c.createdAt)} · por{" "}
+                      {rotuloCiencia(c.sobre)} · {c.meio} · {formatarDataHora(c.createdAt)} · por{" "}
                       {c.confirmadaPor.nome}
                       {c.observacao ? ` — ${c.observacao}` : ""}
                     </p>
@@ -438,7 +424,7 @@ export default async function OcorrenciaDetalhePage({
                     </p>
                     <p className="text-xs text-slate-500">
                       {processo.solucaoRegistradaEm
-                        ? formatarData(processo.solucaoRegistradaEm)
+                        ? formatarDataHora(processo.solucaoRegistradaEm)
                         : ""}
                       {processo.solucaoRegistradaPor
                         ? ` · ${processo.solucaoRegistradaPor.nome}`
@@ -461,7 +447,7 @@ export default async function OcorrenciaDetalhePage({
                     {processo.manifestacaoAcolhida
                       ? "Acolhida — processo justificado, sem sanção."
                       : "Indeferida — segue para análise."}{" "}
-                    ({formatarData(processo.avaliadoEm)}
+                    ({formatarDataHora(processo.avaliadoEm)}
                     {processo.avaliadoPor
                       ? ` · ${processo.avaliadoPor.nome}`
                       : ""}
@@ -577,7 +563,7 @@ export default async function OcorrenciaDetalhePage({
                             </p>
                             <p className="text-xs text-slate-500">
                               {s.numeroPublicacao ?? "sem número"} ·{" "}
-                              {formatarData(s.aplicadaEm)} · por{" "}
+                              {formatarDataHora(s.aplicadaEm)} · por{" "}
                               {s.aplicadaPor.nome} · impacto{" "}
                               {Number(s.impactoPontos).toFixed(2)}
                             </p>
@@ -593,7 +579,7 @@ export default async function OcorrenciaDetalhePage({
                                     key={m.id}
                                     className="text-xs text-slate-500"
                                   >
-                                    {m.tipo} · {formatarData(m.createdAt)} ·{" "}
+                                    {m.tipo} · {formatarDataHora(m.createdAt)} ·{" "}
                                     {m.registradoPor.nome} — {m.motivo}
                                   </li>
                                 ))}
@@ -613,9 +599,9 @@ export default async function OcorrenciaDetalhePage({
                                     <p className="text-xs text-slate-600">
                                       {r.status} ·{" "}
                                       {r.numero ?? "sem despacho"} · solicitada{" "}
-                                      {formatarData(r.createdAt)} por{" "}
+                                      {formatarDataHora(r.createdAt)} por{" "}
                                       {r.solicitante.nome} · prazo{" "}
-                                      {formatarData(r.prazoFinal)}
+                                      {formatarDataHora(r.prazoFinal)}
                                     </p>
                                     <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
                                       {r.texto}
@@ -803,7 +789,7 @@ export default async function OcorrenciaDetalhePage({
                   {s.numero ?? "sem número"} · {s.status}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {formatarData(s.createdAt)} · sindicante {s.sindicante.nome}
+                  {formatarDataHora(s.createdAt)} · sindicante {s.sindicante.nome}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
                   {s.objeto}
@@ -861,8 +847,8 @@ export default async function OcorrenciaDetalhePage({
                       >
                         <p className="text-sm text-slate-800">
                           {a.status} · {a.diasIniciais} dias · início{" "}
-                          {formatarData(a.inicioEm)} · fim{" "}
-                          {formatarData(a.fimProrrogado ?? a.fimPrevisto)}
+                          {formatarDataHora(a.inicioEm)} · fim{" "}
+                          {formatarDataHora(a.fimProrrogado ?? a.fimPrevisto)}
                         </p>
                         <p className="text-xs text-slate-500">
                           determinado por {a.determinadoPor.nome}
@@ -957,9 +943,9 @@ export default async function OcorrenciaDetalhePage({
           ) : null}
           {mostrarEditar ? (
             <EditarOcorrenciaForm
-              dataOcorrencia={ocorrencia.dataOcorrencia
-                .toISOString()
-                .slice(0, 16)}
+              dataOcorrencia={paraCampoDataHora(
+                ocorrencia.dataOcorrencia,
+              )}
               descricao={ocorrencia.descricao}
               id={ocorrencia.id}
               local={ocorrencia.local}

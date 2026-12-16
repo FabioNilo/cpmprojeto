@@ -1,3 +1,5 @@
+import { formatarDataHoraSegundos } from "@/lib/datas";
+
 type AuditoriaDetalheRegistro = {
   id: string;
   acao: string;
@@ -15,13 +17,6 @@ type AuditoriaDetalheRegistro = {
 type AuditoriaDetalheProps = {
   registro: AuditoriaDetalheRegistro;
 };
-
-function formatDataHora(value: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "medium",
-  }).format(value);
-}
 
 function DefinitionRow({
   label,
@@ -61,7 +56,7 @@ export function AuditoriaDetalhe({ registro }: AuditoriaDetalheProps) {
           <DefinitionRow label="Ação" value={registro.acao} />
           <DefinitionRow
             label="Data e hora"
-            value={formatDataHora(registro.dataHora)}
+            value={formatarDataHoraSegundos(registro.dataHora)}
           />
           <DefinitionRow label="Entidade" value={registro.entidade ?? "-"} />
           <DefinitionRow

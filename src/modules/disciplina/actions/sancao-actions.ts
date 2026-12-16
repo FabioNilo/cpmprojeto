@@ -9,6 +9,7 @@ import {
   actionSuccess,
   type ActionState,
 } from "@/lib/actions/action-state";
+import { anoBahia } from "@/lib/datas";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS, ROLE_CODES } from "@/modules/rbac/permissions";
@@ -154,7 +155,7 @@ export async function aplicarSancaoAction(
         decisao.diasSancao ?? null,
       );
 
-      const ano = new Date().getFullYear();
+      const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
         context.colegioId,

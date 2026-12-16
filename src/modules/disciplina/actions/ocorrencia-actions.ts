@@ -11,6 +11,7 @@ import {
   actionSuccess,
   type ActionState,
 } from "@/lib/actions/action-state";
+import { anoBahia } from "@/lib/datas";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { construirNotificacaoComunicacao } from "@/modules/notificacoes/services/notificacao-rules";
@@ -277,7 +278,19 @@ export async function enviarOcorrenciaAction(formData: FormData): Promise<void> 
       return;
     }
 
-    const ano = new Date().getFullYear();
+    // RNF-C1 (ADR-0001): toma posse do rascunho antes de reservar numeros. Um
+    // segundo envio simultaneo espera aqui o primeiro terminar, ja nao acha
+    // RASCUNHO e sai sem gastar numero nem notificar de novo. Se algo falhar
+    // adiante, o rollback devolve a comunicacao para rascunho.
+    const posse = await tx.ocorrencia.updateMany({
+      where: { id: ocorrencia.id, status: "RASCUNHO" },
+      data: { status: "ENVIADA" },
+    });
+    if (posse.count === 0) {
+      return;
+    }
+
+    const ano = anoBahia();
     const codigo = ocorrencia.colegio.codigo;
 
     // Cada aluno marcado gera um numero oficial INDEPENDENTE (a marcacao de
@@ -341,7 +354,6 @@ export async function enviarOcorrenciaAction(formData: FormData): Promise<void> 
     await tx.ocorrencia.update({
       where: { id: ocorrencia.id },
       data: {
-        status: "ENVIADA",
         sequencial: primeiroSeq,
         anoNumeracao: ano,
         numero: primeiroNumero,

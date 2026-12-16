@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/db/prisma";
+import { anoBahia } from "@/lib/datas";
 
 import type { StatusOcorrencia } from "../constants";
 import {
@@ -15,7 +16,7 @@ export async function getAnoLetivoAtual(
   colegioId: string,
   agora: Date,
 ): Promise<number> {
-  const anoCorrente = agora.getFullYear();
+  const anoCorrente = anoBahia(agora);
   const anoLetivo = await prisma.anoLetivo.findFirst({
     where: { colegioId, ativo: true, ano: { lte: anoCorrente } },
     orderBy: { ano: "desc" },

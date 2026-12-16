@@ -3,6 +3,7 @@ import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
 import { quebrarLinhas, sanitizar } from "./pm-documento";
+import { formatarData, formatarDataHoraSegundos } from "@/lib/datas";
 import {
   NOME_CURTO_TIPO_SANCAO,
   type ResumoFad,
@@ -58,10 +59,6 @@ function corFaixa(codigo: string | null): ReturnType<typeof rgb> {
 
 function corSancao(tipo: string | null): ReturnType<typeof rgb> {
   return (tipo && COR_SANCAO[tipo]) || CINZA_TEXTO;
-}
-
-function dataBR(d: Date): string {
-  return d.toLocaleDateString("pt-BR");
 }
 
 export async function renderizarFad(
@@ -288,7 +285,7 @@ export async function renderizarFad(
     page.drawRectangle({ x: MARGEM, y: y - 18, width: LARGURA_UTIL, height: 20, color: NAVY });
     texto(grupo.chave.toUpperCase(), MARGEM + 8, y - 13, 9.5, bold, BRANCO);
     textoDireita(
-      `${grupo.processos.length} processo(s) - ${dataBR(grupo.dataInicio)} a ${dataBR(grupo.dataFim)}`,
+      `${grupo.processos.length} processo(s) - ${formatarData(grupo.dataInicio)} a ${formatarData(grupo.dataFim)}`,
       MARGEM + LARGURA_UTIL - 8,
       y - 13,
       8.5,
@@ -332,7 +329,7 @@ export async function renderizarFad(
 
       const yLinha = y - 10;
       texto(p.numeroProcesso ?? "-", colX.processo + 4, yLinha, 8.5, bold, PRETO_TEXTO);
-      texto(dataBR(p.data), colX.processo + 4, yLinha - 11, 7.5, regular, CINZA_TEXTO);
+      texto(formatarData(p.data), colX.processo + 4, yLinha - 11, 7.5, regular, CINZA_TEXTO);
 
       let yTexto = y - 10;
       for (const linha of linhasNatureza) {
@@ -388,7 +385,7 @@ export async function renderizarFad(
   }
 
   const total = paginas.length;
-  const rodapeEsquerda = `Ficha de Acompanhamento Disciplinar - Matrícula ${dados.matricula ?? "-"} - Gerada em ${dados.geradoEm.toLocaleString("pt-BR")}`;
+  const rodapeEsquerda = `Ficha de Acompanhamento Disciplinar - Matrícula ${dados.matricula ?? "-"} - Gerada em ${formatarDataHoraSegundos(dados.geradoEm)}`;
   const rodapeHash = `Hash SHA-256: ${dados.hash} - Versão ${dados.versao} - Minuta gerada pelo Sistema Disciplinar CPM`;
   paginas.forEach((p, i) => {
     p.drawLine({

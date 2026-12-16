@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { campoDataBahia } from "@/lib/datas-schema";
+
 import { TIPOS_OCORRENCIA } from "../constants";
 
 const optionalText = z
@@ -11,7 +13,7 @@ const optionalUuid = optionalText.pipe(z.string().uuid().optional());
 
 export const createOcorrenciaSchema = z.object({
   tipo: z.enum(TIPOS_OCORRENCIA),
-  dataOcorrencia: z.coerce.date(),
+  dataOcorrencia: campoDataBahia,
   local: optionalText.pipe(z.string().max(160).optional()),
   materia: optionalText.pipe(z.string().max(120).optional()),
   // Sugestao escolhida no dropdown de motivos frequentes (opcional - so uma
@@ -28,7 +30,7 @@ export const createOcorrenciaSchema = z.object({
 export const updateOcorrenciaSchema = z.object({
   id: z.string().uuid(),
   tipo: z.enum(TIPOS_OCORRENCIA),
-  dataOcorrencia: z.coerce.date(),
+  dataOcorrencia: campoDataBahia,
   local: optionalText.pipe(z.string().max(160).optional()),
   materia: optionalText.pipe(z.string().max(120).optional()),
   descricao: z.string().trim().min(10).max(4000),

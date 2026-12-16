@@ -1,3 +1,4 @@
+import { formatarData } from "@/lib/datas";
 import { listAvisosDoAluno } from "@/modules/ausencias/queries/ausencias";
 import {
   descreverPeriodo,
@@ -22,10 +23,6 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 
 export const dynamic = "force-dynamic";
-
-function formatarData(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(valor);
-}
 
 export default async function ExtratoAlunoPage({
   params,

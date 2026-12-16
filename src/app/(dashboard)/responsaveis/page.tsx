@@ -1,3 +1,4 @@
+import { formatarDataHora } from "@/lib/datas";
 import { normalizarTelefoneWhatsapp } from "@/modules/notificacoes/services/whatsapp-rules";
 import { AdminPage } from "@/components/layout/admin-page";
 import { FormSection } from "@/components/forms/form-section";
@@ -19,13 +20,6 @@ import {
 } from "@/modules/turmas/services/turma-nome";
 
 export const dynamic = "force-dynamic";
-
-function formatarData(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(valor);
-}
 
 export default async function ResponsaveisPage() {
   const context = await requirePermission(PERMISSIONS.RESPONSAVEIS_READ);
@@ -138,7 +132,7 @@ export default async function ResponsaveisPage() {
                   </span>
                 </p>
                 <p className="text-xs text-slate-500">
-                  Solicitado em {formatarData(s.criadoEm)}
+                  Solicitado em {formatarDataHora(s.criadoEm)}
                   {s.usuario.responsavel?.telefone
                     ? ` · telefone ${s.usuario.responsavel.telefone}`
                     : ""}

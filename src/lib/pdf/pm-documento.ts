@@ -2,6 +2,8 @@ import "server-only";
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 
+import { formatarDataHoraSegundos } from "@/lib/datas";
+
 import { quebrarLinhas, sanitizar } from "./texto";
 
 export { quebrarLinhas, sanitizar };
@@ -148,8 +150,8 @@ export async function renderizarDocumentoPM(
 
   const rodape = sanitizar(
     spec.rodape ??
-      `Documento gerado eletronicamente pelo Sistema Disciplinar CPM em ${new Date().toLocaleString(
-        "pt-BR",
+      `Documento gerado eletronicamente pelo Sistema Disciplinar CPM em ${formatarDataHoraSegundos(
+        new Date(),
       )}.`,
   );
   page.drawText(rodape, {
