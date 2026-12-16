@@ -1,6 +1,7 @@
 import { AdminPage } from "@/components/layout/admin-page";
 import { FormSection } from "@/components/forms/form-section";
 import { DataTable } from "@/components/ui/data-table";
+import { formatarDataHora } from "@/lib/datas";
 import { GerarLinkTemporarioForm } from "@/modules/auth/components/gerar-link-temporario-form";
 import { PERMISSIONS, ROLE_CODES } from "@/modules/rbac/permissions";
 import { listSolicitacoesSenhaEquipe } from "@/modules/responsaveis/queries/list-solicitacoes-senha";
@@ -53,10 +54,7 @@ export default async function UsuariosPage() {
                 </p>
                 <p className="text-xs text-slate-500">
                   Solicitado em{" "}
-                  {new Intl.DateTimeFormat("pt-BR", {
-                    dateStyle: "short",
-                    timeStyle: "short",
-                  }).format(s.criadoEm)}
+                  {formatarDataHora(s.criadoEm)}
                 </p>
                 <div className="mt-2">
                   <GerarLinkTemporarioForm

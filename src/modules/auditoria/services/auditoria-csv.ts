@@ -1,3 +1,5 @@
+import { formatarDataHoraSegundos } from "@/lib/datas";
+
 type AuditoriaCsvRow = {
   dataHora: Date;
   acao: string;
@@ -7,6 +9,7 @@ type AuditoriaCsvRow = {
   usuario: { nome: string } | null;
 };
 
+// data_hora no horario da Bahia, no formato que a planilha em pt-BR entende.
 const CSV_HEADERS = [
   "data_hora",
   "acao",
@@ -32,7 +35,7 @@ export function toAuditoriaCsv(rows: AuditoriaCsvRow[]): string {
 
   for (const row of rows) {
     const cells = [
-      row.dataHora.toISOString(),
+      formatarDataHoraSegundos(row.dataHora).replace(",", ""),
       row.acao,
       row.entidade ?? "",
       row.entidadeId ?? "",

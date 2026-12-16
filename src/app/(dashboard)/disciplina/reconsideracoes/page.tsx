@@ -2,15 +2,12 @@ import Link from "next/link";
 
 import { AdminPage } from "@/components/layout/admin-page";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { formatarData } from "@/lib/datas";
 import { listReconsideracoes } from "@/modules/disciplina/queries/list-reconsideracoes";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
 
 export const dynamic = "force-dynamic";
-
-function formatarData(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(valor);
-}
 
 export default async function ReconsideracoesPage({
   searchParams,

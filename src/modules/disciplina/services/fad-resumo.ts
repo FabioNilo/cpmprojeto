@@ -63,7 +63,7 @@ export function extrairContextoLegado(descricao: string): {
   );
   if (!m) return null;
   const [, relator, dd, mm, aaaa, textoBruto] = m;
-  const dataFato = new Date(Number(aaaa), Number(mm) - 1, Number(dd));
+  const dataFato = new Date(`${aaaa}-${mm}-${dd}T00:00:00-03:00`);
   return {
     relator: relator.trim(),
     dataFato: Number.isNaN(dataFato.getTime()) ? null : dataFato,

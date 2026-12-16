@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { formatarData, formatarDataHora } from "@/lib/datas";
 import {
   podeConfirmarCiencia,
   podeManifestar,
@@ -15,16 +16,6 @@ import { getProcessoDoFilho } from "@/modules/responsaveis/queries/portal";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
 
 export const dynamic = "force-dynamic";
-
-function data(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(valor);
-}
-function dataHora(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(valor);
-}
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
   return (
@@ -109,7 +100,7 @@ export default async function ProcessoDoFilhoPage({
         <Linha rotulo="Tipo" valor={p.ocorrencia.tipo} />
         <Linha
           rotulo="Data do fato"
-          valor={data(p.ocorrencia.dataOcorrencia)}
+          valor={formatarData(p.ocorrencia.dataOcorrencia)}
         />
         <Linha rotulo="Local" valor={p.ocorrencia.local ?? "-"} />
         <div className="pt-2">
@@ -136,7 +127,7 @@ export default async function ProcessoDoFilhoPage({
                 className="rounded-lg border border-slate-200 bg-white p-4"
               >
                 <p className="text-xs text-slate-500">
-                  {m.tipo} · {dataHora(m.createdAt)} · {m.autor.nome}
+                  {m.tipo} · {formatarDataHora(m.createdAt)} · {m.autor.nome}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">
                   {m.texto}
@@ -167,7 +158,7 @@ export default async function ProcessoDoFilhoPage({
               key={c.id}
               className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700"
             >
-              {rotuloCiencia(c.sobre)} · {c.meio} · {dataHora(c.createdAt)}
+              {rotuloCiencia(c.sobre)} · {c.meio} · {formatarDataHora(c.createdAt)}
             </p>
           ))
         )}
@@ -183,7 +174,7 @@ export default async function ProcessoDoFilhoPage({
           </p>
           {p.solucaoRegistradaEm ? (
             <p className="mt-1 text-xs text-slate-500">
-              {dataHora(p.solucaoRegistradaEm)}
+              {formatarDataHora(p.solucaoRegistradaEm)}
             </p>
           ) : null}
         </section>
@@ -221,7 +212,7 @@ export default async function ProcessoDoFilhoPage({
           </p>
           <p className="text-xs text-slate-500">
             {sancaoVigente.numeroPublicacao ?? "sem número"} ·{" "}
-            {data(sancaoVigente.aplicadaEm)}
+            {formatarData(sancaoVigente.aplicadaEm)}
           </p>
         </section>
       ) : null}

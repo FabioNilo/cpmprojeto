@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { campoDataBahia } from "@/lib/datas-schema";
+
 const optionalText = z
   .string()
   .trim()
@@ -26,7 +28,7 @@ export const transferAlunoSchema = z.object({
   destinoColegioId: z.string().uuid(),
   destinoTurmaId: optionalText.pipe(z.string().uuid().optional()),
   numero: optionalText.pipe(z.string().max(20).optional()),
-  dataTransferencia: z.coerce.date(),
+  dataTransferencia: campoDataBahia,
   motivo: optionalText.pipe(z.string().max(280).optional()),
 });
 

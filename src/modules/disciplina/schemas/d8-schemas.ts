@@ -1,15 +1,11 @@
 import { z } from "zod";
 
-const dataObrigatoria = z
-  .string()
-  .min(1)
-  .transform((v) => new Date(v))
-  .refine((d) => !Number.isNaN(d.getTime()), "Data inválida");
+import { campoDataBahia } from "@/lib/datas-schema";
 
 export const determinarAfastamentoSchema = z.object({
   ocorrenciaAlunoId: z.string().uuid(),
   justificativa: z.string().trim().min(15).max(4000),
-  inicioEm: dataObrigatoria,
+  inicioEm: campoDataBahia,
   diasIniciais: z
     .union([z.string(), z.number()])
     .optional()

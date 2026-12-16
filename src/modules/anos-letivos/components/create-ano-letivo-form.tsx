@@ -6,6 +6,7 @@ import { ActionFeedback } from "@/components/forms/action-feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextField } from "@/components/forms/text-field";
 import { idleActionState } from "@/lib/actions/action-state";
+import { anoBahia } from "@/lib/datas";
 
 import { createAnoLetivoAction } from "../actions/ano-letivo-actions";
 
@@ -18,7 +19,7 @@ export function CreateAnoLetivoForm() {
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
       <TextField
-        defaultValue={String(new Date().getFullYear())}
+        defaultValue={String(anoBahia())}
         label="Ano letivo"
         name="ano"
         placeholder="Ex.: 2026"

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AdminPage } from "@/components/layout/admin-page";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { anoBahia, formatarDataHora } from "@/lib/datas";
 import { STATUS_OCORRENCIA } from "@/modules/disciplina/constants";
 import { listOcorrencias } from "@/modules/disciplina/queries/list-ocorrencias";
 import {
@@ -12,13 +13,6 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
 
 export const dynamic = "force-dynamic";
-
-function formatarData(valor: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(valor);
-}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -46,7 +40,7 @@ export default async function OcorrenciasPage({
       de: typeof params.de === "string" ? params.de : undefined,
       ate: typeof params.ate === "string" ? params.ate : undefined,
     },
-    agora.getFullYear(),
+    anoBahia(agora),
     agora,
   );
   const temPeriodo = periodo.preset === "livre";
@@ -71,7 +65,7 @@ export default async function OcorrenciasPage({
     { header: "Status", render: (row) => row.status },
     {
       header: "Data do fato",
-      render: (row) => formatarData(row.dataOcorrencia),
+      render: (row) => formatarDataHora(row.dataOcorrencia),
     },
     { header: "Comunicante", render: (row) => row.comunicante.nome },
     {
