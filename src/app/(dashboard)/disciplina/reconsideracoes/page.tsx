@@ -6,6 +6,7 @@ import { formatarData } from "@/lib/datas";
 import { listReconsideracoes } from "@/modules/disciplina/queries/list-reconsideracoes";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,11 @@ export default async function ReconsideracoesPage({
   const { todas } = await searchParams;
   const apenasPendentes = todas !== "1";
 
-  const linhas = await listReconsideracoes(context.colegioId, apenasPendentes);
+  const linhas = await listReconsideracoes(
+    context.colegioId,
+    apenasPendentes,
+    context.alunosImpedidos,
+  );
 
   type Linha = (typeof linhas)[number];
   const columns: Column<Linha>[] = [
@@ -43,7 +48,7 @@ export default async function ReconsideracoesPage({
     {
       header: "Sanção",
       render: (row) =>
-        `${row.sancao.tipoSancaoCodigo} (${row.sancao.status})`,
+        `${row.sancao.tipoSancaoCodigo} (${rotulo("statusSancao", row.sancao.status)})`,
     },
     {
       header: "Natureza",

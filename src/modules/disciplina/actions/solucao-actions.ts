@@ -19,6 +19,7 @@ import {
   podeRegistrarSolucao,
 } from "../services/solucao-rules";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 // Registra ou edita a solucao do Corpo de Alunos de um processo (por aluno).
 // Editar nao apaga nada: o texto anterior vai para dadosAnteriores da
@@ -35,6 +36,11 @@ export async function registrarSolucaoAction(
   if (!parsed.success) {
     return actionError("Descreva a solução (mínimo de 5 caracteres).");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();

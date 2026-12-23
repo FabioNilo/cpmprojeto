@@ -6,10 +6,8 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { formatarDataHora, paraCampoDataHora } from "@/lib/datas";
 import { ArquivarOcorrenciaForm } from "@/modules/disciplina/components/arquivar-ocorrencia-form";
 import { EditarOcorrenciaForm } from "@/modules/disciplina/components/editar-ocorrencia-form";
-import {
-  EnviarOcorrenciaForm,
-  IniciarAveriguacaoForm,
-} from "@/modules/disciplina/components/ocorrencia-status-forms";
+import { EnviarComunicacaoTopo } from "@/modules/disciplina/components/enviar-comunicacao-topo";
+import { IniciarAveriguacaoForm } from "@/modules/disciplina/components/ocorrencia-status-forms";
 import { AnaliseProcesso } from "@/modules/disciplina/components/analise-processo";
 import {
   AfastamentoAcoes,
@@ -62,8 +60,10 @@ import {
   dentroDoPrazoReconsideracao,
   podeSolicitarReconsideracao,
 } from "@/modules/disciplina/services/reconsideracao-rules";
+import { conflitaComAlunos } from "@/modules/disciplina/services/conflito-interesse";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -109,6 +109,16 @@ export default async function OcorrenciaDetalhePage({
   ]);
 
   if (!ocorrencia) {
+    notFound();
+  }
+
+  // Conflito de interesse (PM-pai): processo envolvendo o proprio filho nao abre.
+  if (
+    conflitaComAlunos(
+      context.alunosImpedidos,
+      ocorrencia.alunos.map((processo) => processo.aluno.id),
+    )
+  ) {
     notFound();
   }
 
@@ -235,12 +245,18 @@ export default async function OcorrenciaDetalhePage({
         >
           Voltar
         </Link>
+        {mostrarEnviar ? (
+          <EnviarComunicacaoTopo
+            id={ocorrencia.id}
+            numAlunos={ocorrencia.alunos.length}
+          />
+        ) : null}
       </div>
 
       <section className="mb-6 rounded-lg border border-slate-200 bg-white p-5">
         <dl>
-          <InfoRow label="Status" value={ocorrencia.status} />
-          <InfoRow label="Tipo" value={ocorrencia.tipo} />
+          <InfoRow label="Status" value={rotulo("statusOcorrencia", ocorrencia.status)} />
+          <InfoRow label="Tipo" value={rotulo("tipoOcorrencia", ocorrencia.tipo)} />
           <InfoRow
             label="Data do fato"
             value={formatarDataHora(ocorrencia.dataOcorrencia)}
@@ -339,7 +355,7 @@ export default async function OcorrenciaDetalhePage({
                   </p>
                   <p className="text-xs text-slate-500">
                     {processo.numeroProcesso ?? "(processo pendente de envio)"} ·{" "}
-                    Situação: {processo.status}
+                    Situação: {rotulo("statusProcesso", processo.status)}
                   </p>
                 </div>
                 {(() => {
@@ -379,7 +395,7 @@ export default async function OcorrenciaDetalhePage({
                         className="rounded-md border border-slate-100 bg-slate-50 p-3"
                       >
                         <p className="text-xs text-slate-500">
-                          {m.tipo} · {formatarDataHora(m.createdAt)} · por{" "}
+                          {rotulo("tipoManifestacao", m.tipo)} · {formatarDataHora(m.createdAt)} · por{" "}
                           {m.autor.nome}
                           {m.viaPresencial
                             ? ` (registrada por ${m.registradoPor.nome})`
@@ -559,7 +575,7 @@ export default async function OcorrenciaDetalhePage({
                           >
                             <p className="text-sm font-semibold text-slate-800">
                               {s.tipoSancaoCodigo}
-                              {s.dias ? ` · ${s.dias} dias` : ""} · {s.status}
+                              {s.dias ? ` · ${s.dias} dias` : ""} · {rotulo("statusSancao", s.status)}
                             </p>
                             <p className="text-xs text-slate-500">
                               {s.numeroPublicacao ?? "sem número"} ·{" "}
@@ -579,7 +595,7 @@ export default async function OcorrenciaDetalhePage({
                                     key={m.id}
                                     className="text-xs text-slate-500"
                                   >
-                                    {m.tipo} · {formatarDataHora(m.createdAt)} ·{" "}
+                                    {rotulo("tipoManifestacao", m.tipo)} · {formatarDataHora(m.createdAt)} ·{" "}
                                     {m.registradoPor.nome} — {m.motivo}
                                   </li>
                                 ))}
@@ -597,7 +613,7 @@ export default async function OcorrenciaDetalhePage({
                                     className="rounded border border-slate-200 bg-white p-2"
                                   >
                                     <p className="text-xs text-slate-600">
-                                      {r.status} ·{" "}
+                                      {rotulo("statusReconsideracao", r.status)} ·{" "}
                                       {r.numero ?? "sem despacho"} · solicitada{" "}
                                       {formatarDataHora(r.createdAt)} por{" "}
                                       {r.solicitante.nome} · prazo{" "}
@@ -786,7 +802,7 @@ export default async function OcorrenciaDetalhePage({
                 className="mt-2 rounded-md border border-slate-100 bg-slate-50 p-3"
               >
                 <p className="text-sm font-semibold text-slate-800">
-                  {s.numero ?? "sem número"} · {s.status}
+                  {s.numero ?? "sem número"} · {rotulo("statusSindicancia", s.status)}
                 </p>
                 <p className="text-xs text-slate-500">
                   {formatarDataHora(s.createdAt)} · sindicante {s.sindicante.nome}
@@ -846,7 +862,7 @@ export default async function OcorrenciaDetalhePage({
                         className="rounded-md border border-slate-100 bg-slate-50 p-3"
                       >
                         <p className="text-sm text-slate-800">
-                          {a.status} · {a.diasIniciais} dias · início{" "}
+                          {rotulo("statusAfastamento", a.status)} · {a.diasIniciais} dias · início{" "}
                           {formatarDataHora(a.inicioEm)} · fim{" "}
                           {formatarDataHora(a.fimProrrogado ?? a.fimPrevisto)}
                         </p>
@@ -886,7 +902,7 @@ export default async function OcorrenciaDetalhePage({
                         className="rounded-md border border-slate-100 bg-slate-50 p-3"
                       >
                         <p className="text-sm font-semibold text-slate-800">
-                          {c.numero ?? "sem número"} · {c.status}
+                          {c.numero ?? "sem número"} · {rotulo("statusConselho", c.status)}
                         </p>
                         <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
                           {c.objeto}
@@ -934,10 +950,9 @@ export default async function OcorrenciaDetalhePage({
         </section>
       ) : null}
 
-      {mostrarEnviar || mostrarAveriguar || mostrarEditar || mostrarArquivar ? (
+      {mostrarAveriguar || mostrarEditar || mostrarArquivar ? (
         <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
           <h2 className="text-base font-semibold text-slate-950">Ações</h2>
-          {mostrarEnviar ? <EnviarOcorrenciaForm id={ocorrencia.id} /> : null}
           {mostrarAveriguar ? (
             <IniciarAveriguacaoForm id={ocorrencia.id} />
           ) : null}

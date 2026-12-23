@@ -21,6 +21,7 @@ import {
   JANELA_REPETICAO_MS,
   travarAluno,
 } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 export async function registrarElogioAction(
   _previousState: ActionState,
@@ -35,6 +36,11 @@ export async function registrarElogioAction(
   if (!parsed.success) {
     return actionError("Confira os dados do elogio.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    alunoIds: [parsed.data.alunoId],
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();

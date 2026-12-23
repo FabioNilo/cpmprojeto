@@ -14,6 +14,7 @@ import {
 import { PortalAcoesProcesso } from "@/modules/responsaveis/components/portal-acoes-processo";
 import { getProcessoDoFilho } from "@/modules/responsaveis/queries/portal";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -96,8 +97,8 @@ export default async function ProcessoDoFilhoPage({
       </div>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <Linha rotulo="Situação" valor={p.status} />
-        <Linha rotulo="Tipo" valor={p.ocorrencia.tipo} />
+        <Linha rotulo="Situação" valor={rotulo("statusProcesso", p.status)} />
+        <Linha rotulo="Tipo" valor={rotulo("tipoOcorrencia", p.ocorrencia.tipo)} />
         <Linha
           rotulo="Data do fato"
           valor={formatarData(p.ocorrencia.dataOcorrencia)}
@@ -127,7 +128,7 @@ export default async function ProcessoDoFilhoPage({
                 className="rounded-lg border border-slate-200 bg-white p-4"
               >
                 <p className="text-xs text-slate-500">
-                  {m.tipo} · {formatarDataHora(m.createdAt)} · {m.autor.nome}
+                  {rotulo("tipoManifestacao", m.tipo)} · {formatarDataHora(m.createdAt)} · {m.autor.nome}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">
                   {m.texto}
@@ -208,7 +209,7 @@ export default async function ProcessoDoFilhoPage({
           <p className="mt-1">
             {sancaoVigente.tipoSancaoCodigo}
             {sancaoVigente.dias ? ` · ${sancaoVigente.dias} dias` : ""} ·{" "}
-            {sancaoVigente.status}
+            {rotulo("statusSancao", sancaoVigente.status)}
           </p>
           <p className="text-xs text-slate-500">
             {sancaoVigente.numeroPublicacao ?? "sem número"} ·{" "}

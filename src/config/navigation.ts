@@ -29,6 +29,12 @@ export const NAV_ITEMS: NavItem[] = [
     permission: PERMISSIONS.USUARIOS_MANAGE,
   },
   {
+    href: "/usuarios/chefes-de-setor",
+    grupo: "ADMINISTRACAO",
+    label: "Chefes de setor",
+    permission: PERMISSIONS.USUARIOS_MANAGE,
+  },
+  {
     href: "/rbac",
     grupo: "ADMINISTRACAO",
     label: "Perfis",
@@ -45,6 +51,12 @@ export const NAV_ITEMS: NavItem[] = [
     grupo: "CADASTROS",
     label: "Responsáveis",
     permission: PERMISSIONS.RESPONSAVEIS_READ,
+  },
+  {
+    href: "/responsaveis/pm-pai",
+    grupo: "CADASTROS",
+    label: "Militares responsáveis",
+    permission: PERMISSIONS.RESPONSAVEIS_MANAGE,
   },
   {
     href: "/turmas",

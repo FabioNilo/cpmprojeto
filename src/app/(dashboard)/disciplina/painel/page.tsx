@@ -5,6 +5,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { getIndicadoresDisciplina } from "@/modules/disciplina/queries/get-indicadores";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +80,7 @@ export default async function PainelDisciplinarPage() {
           <ul className="space-y-1 text-sm">
             {ind.processosPorStatus.map((p) => (
               <li key={p.status} className="flex justify-between">
-                <span className="text-slate-600">{p.status}</span>
+                <span className="text-slate-600">{rotulo("statusProcesso", p.status)}</span>
                 <span className="font-semibold text-slate-900">{p.total}</span>
               </li>
             ))}
@@ -93,7 +94,7 @@ export default async function PainelDisciplinarPage() {
           <ul className="space-y-1 text-sm">
             {ind.ocorrenciasPorStatus.map((o) => (
               <li key={o.status} className="flex justify-between">
-                <span className="text-slate-600">{o.status}</span>
+                <span className="text-slate-600">{rotulo("statusOcorrencia", o.status)}</span>
                 <span className="font-semibold text-slate-900">{o.total}</span>
               </li>
             ))}
@@ -111,7 +112,7 @@ export default async function PainelDisciplinarPage() {
               ind.sancoesPorTipo.map((s) => (
                 <li key={`${s.tipo}-${s.status}`} className="flex justify-between">
                   <span className="text-slate-600">
-                    {s.tipo} ({s.status})
+                    {s.tipo} ({rotulo("statusSancao", s.status)})
                   </span>
                   <span className="font-semibold text-slate-900">{s.total}</span>
                 </li>

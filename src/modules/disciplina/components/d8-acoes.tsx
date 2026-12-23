@@ -16,6 +16,7 @@ import {
   prorrogarAfastamentoAction,
   registrarParecerConselhoAction,
 } from "../actions/d8-actions";
+import { rotulo } from "@/lib/rotulos";
 
 function Campo({
   label,
@@ -98,7 +99,7 @@ export function SindicanciaAcoes({
           className="space-y-2 rounded-md border border-slate-200 bg-white p-3"
         >
           <input name="sindicanciaId" type="hidden" value={s.id} />
-          <p className="text-xs text-slate-500">Sindicância · {s.status}</p>
+          <p className="text-xs text-slate-500">Sindicância · {rotulo("statusSindicancia", s.status)}</p>
           <TextAreaField
             label="Conclusão / parecer (obrigatório ao concluir/arquivar)"
             name="conclusao"

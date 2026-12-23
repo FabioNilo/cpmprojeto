@@ -25,7 +25,7 @@ export async function getFichaAtual(alunoId: string, colegioId: string) {
 export async function getConteudoFicha(fichaId: string, colegioId: string) {
   return prisma.fichaDisciplinar.findFirst({
     where: { id: fichaId, colegioId },
-    select: { conteudo: true },
+    select: { conteudo: true, alunoId: true },
   });
 }
 

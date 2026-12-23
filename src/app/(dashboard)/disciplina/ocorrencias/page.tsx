@@ -11,6 +11,7 @@ import {
 } from "@/modules/disciplina/services/painel-gestao-rules";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requireAnyPermission } from "@/modules/rbac/services/rbac-service";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ export default async function OcorrenciasPage({
   const ocorrencias = await listOcorrencias(context.colegioId, {
     escopo: podeVerEscola ? "SCHOOL" : "OWN",
     usuarioId: context.usuarioId,
+    alunosImpedidos: context.alunosImpedidos,
     status,
     dataInicio: temPeriodo ? periodo.inicio : undefined,
     dataFimExclusivo: temPeriodo ? periodo.fimExclusivo : undefined,
@@ -61,8 +63,8 @@ export default async function OcorrenciasPage({
   };
   const columns: Column<Row>[] = [
     { header: "Número", render: numeroLabel },
-    { header: "Tipo", render: (row) => row.tipo },
-    { header: "Status", render: (row) => row.status },
+    { header: "Tipo", render: (row) => rotulo("tipoOcorrencia", row.tipo) },
+    { header: "Status", render: (row) => rotulo("statusOcorrencia", row.status) },
     {
       header: "Data do fato",
       render: (row) => formatarDataHora(row.dataOcorrencia),

@@ -24,6 +24,7 @@ import { prisma } from "@/db/prisma";
 import { ModeloWhatsappForm } from "@/modules/notificacoes/components/modelo-whatsapp-form";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export default async function CatalogosDisciplinaresPage() {
   type Transgressao = Catalogos["transgressoes"][number];
   const transgressaoColumns: Column<Transgressao>[] = [
     { header: "Código", render: (row) => row.codigo },
-    { header: "Natureza", render: (row) => row.natureza },
+    { header: "Natureza", render: (row) => rotulo("natureza", row.natureza) },
     { header: "Descrição", render: (row) => row.descricao },
     { header: "Base legal", render: (row) => row.baseLegal ?? "-" },
     statusCol<Transgressao>(),

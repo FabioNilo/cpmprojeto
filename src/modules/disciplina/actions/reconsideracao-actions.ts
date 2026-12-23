@@ -38,6 +38,7 @@ import {
 } from "../services/reconsideracao-rules";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
 import { ajustarPontosDaSancao } from "../services/efeito-pontos";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -55,6 +56,11 @@ export async function solicitarReconsideracaoAction(
   if (!parsed.success) {
     return actionError("Descreva os fundamentos do pedido.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    sancaoId: parsed.data.sancaoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -193,6 +199,11 @@ export async function decidirReconsideracaoAction(
   if (!parsed.success) {
     return actionError("Confira o parecer da reconsideração.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    reconsideracaoId: parsed.data.reconsideracaoId,
+  });
+  if (conflito) return conflito;
 
   const ehAdmin = context.perfis.includes(ROLE_CODES.ADMINISTRADOR);
   const deferir = parsed.data.resultado === "DEFERIR";

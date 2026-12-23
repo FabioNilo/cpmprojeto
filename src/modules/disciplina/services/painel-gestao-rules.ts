@@ -1,3 +1,4 @@
+import { ROTULOS_STATUS_OCORRENCIA } from "@/lib/rotulos";
 import { ROLE_CODES } from "@/modules/rbac/permissions";
 
 import type { StatusOcorrencia } from "../constants";
@@ -101,17 +102,8 @@ export function contarPorSituacao(
   return total;
 }
 
-export const ROTULO_STATUS_OCORRENCIA: Record<StatusOcorrencia, string> = {
-  RASCUNHO: "Rascunho",
-  ENVIADA: "Enviada",
-  EM_AVERIGUACAO: "Em averiguação",
-  AGUARDANDO_MANIFESTACAO: "Aguardando manifestação",
-  AGUARDANDO_CIENCIA: "Aguardando ciência",
-  EM_ANALISE: "Em análise",
-  DECIDIDA: "Decidida",
-  ENCERRADA: "Encerrada",
-  ARQUIVADA: "Arquivada",
-};
+export const ROTULO_STATUS_OCORRENCIA: Record<StatusOcorrencia, string> =
+  ROTULOS_STATUS_OCORRENCIA;
 
 export type PresetPeriodo = "ano" | "mes" | "30d" | "livre";
 

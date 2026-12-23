@@ -115,9 +115,13 @@ model UsuarioColegio {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  usuario Usuario                @relation(fields: [usuarioId], references: [id])
-  colegio Colegio                @relation(fields: [colegioId], references: [id])
-  perfis  UsuarioColegioPerfil[]
+  // Chefe de setor: nome do setor (exibicao). Nulo para os demais perfis.
+  setor String?
+
+  usuario    Usuario                @relation(fields: [usuarioId], references: [id])
+  colegio    Colegio                @relation(fields: [colegioId], references: [id])
+  perfis     UsuarioColegioPerfil[]
+  permissoes UsuarioColegioPermissao[]
 
   @@unique([usuarioId, colegioId])
   @@index([colegioId, ativo])
@@ -147,7 +151,8 @@ model Permissao {
   descricao String?
   createdAt DateTime @default(now()) @map("created_at")
 
-  perfis PerfilPermissao[]
+  perfis            PerfilPermissao[]
+  concedidasUsuario UsuarioColegioPermissao[]
 
   @@map("permissoes")
 }
@@ -162,6 +167,21 @@ model UsuarioColegioPerfil {
 
   @@id([usuarioColegioId, perfilId])
   @@map("usuario_colegio_perfis")
+}
+
+// Permissoes concedidas diretamente a um usuario naquele colegio. So valem para
+// quem tem o perfil CHEFE_DE_SETOR (o tenant-context ignora as demais linhas).
+model UsuarioColegioPermissao {
+  usuarioColegioId String   @map("usuario_colegio_id") @db.Uuid
+  permissaoId      Int      @map("permissao_id")
+  concedidaPorId   String?  @map("concedida_por_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  usuarioColegio UsuarioColegio @relation(fields: [usuarioColegioId], references: [id], onDelete: Cascade)
+  permissao      Permissao      @relation(fields: [permissaoId], references: [id])
+
+  @@id([usuarioColegioId, permissaoId])
+  @@map("usuario_colegio_permissoes")
 }
 
 model PerfilPermissao {
@@ -185,6 +205,9 @@ model Sessao {
   revokedAt      DateTime? @map("revoked_at")
   ip             String?
   userAgent      String?   @map("user_agent")
+  // Modo de entrada de quem e militar e tambem responsavel (PM-pai):
+  // SERVICO ou RESPONSAVEL. Nulo = ainda nao escolheu (ou conta de um modo so).
+  modo           String?
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
@@ -207,6 +230,8 @@ model Auditoria {
   dadosNovos      Json?    @map("dados_novos")
   ip              String?
   userAgent       String?  @map("user_agent")
+  // Modo da sessao quando a acao ocorreu (SERVICO/RESPONSAVEL); nulo = conta de um modo so.
+  modo            String?
   dataHora        DateTime @default(now()) @map("data_hora")
 
   usuario Usuario? @relation(fields: [usuarioId], references: [id])

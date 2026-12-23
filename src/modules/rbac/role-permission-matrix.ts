@@ -10,6 +10,7 @@ export const ROLE_DEFINITIONS = [
   { codigo: ROLE_CODES.PROFESSOR, nome: "Professor" },
   { codigo: ROLE_CODES.FUNCIONARIO, nome: "Funcionario" },
   { codigo: ROLE_CODES.MILITAR, nome: "Militar" },
+  { codigo: ROLE_CODES.CHEFE_DE_SETOR, nome: "Chefe de setor" },
   { codigo: ROLE_CODES.RESPONSAVEL, nome: "Responsavel" },
 ] as const;
 
@@ -199,6 +200,9 @@ export const ROLE_PERMISSION_MATRIX: Record<string, string[]> = {
     PERMISSIONS.OCORRENCIAS_CREATE,
     PERMISSIONS.OCORRENCIAS_READ_OWN,
   ],
+  // Chefe de setor: so o inicio. O restante e cadastrado por usuario
+  // (usuario_colegio_permissoes) por quem administra usuarios.
+  [ROLE_CODES.CHEFE_DE_SETOR]: [PERMISSIONS.DASHBOARD_ACCESS],
   [ROLE_CODES.RESPONSAVEL]: [
     PERMISSIONS.AUSENCIAS_INFORMAR,
     PERMISSIONS.DASHBOARD_ACCESS,

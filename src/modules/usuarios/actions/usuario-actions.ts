@@ -28,7 +28,8 @@ function canManageAdministrador(contextPerfis: string[]): boolean {
 async function assertAssignablePerfil(
   perfilId: number,
   allowAdministrador: boolean,
-): Promise<void> {
+  options: { permitirChefeSetor?: boolean } = {},
+): Promise<string> {
   const perfil = await prisma.perfil.findFirst({
     where: {
       id: perfilId,
@@ -46,6 +47,16 @@ async function assertAssignablePerfil(
   if (!allowAdministrador && perfil.codigo === ROLE_CODES.ADMINISTRADOR) {
     throw new Error("ADMINISTRADOR_PROTEGIDO");
   }
+
+  // Chefe de setor so nasce pela tela propria (setor + permissoes + anti-escalada).
+  if (
+    perfil.codigo === ROLE_CODES.CHEFE_DE_SETOR &&
+    !options.permitirChefeSetor
+  ) {
+    throw new Error("CHEFE_SETOR_TELA_PROPRIA");
+  }
+
+  return perfil.codigo;
 }
 
 export async function createUsuarioAction(
@@ -124,6 +135,12 @@ export async function createUsuarioAction(
   } catch (error) {
     if (error instanceof Error && error.message === "PERFIL_INVALIDO") {
       return actionError("Perfil inválido para o colégio ativo.");
+    }
+
+    if (error instanceof Error && error.message === "CHEFE_SETOR_TELA_PROPRIA") {
+      return actionError(
+        "Chefe de setor é cadastrado em Usuários > Chefes de setor.",
+      );
     }
 
     if (error instanceof Error && error.message === "ADMINISTRADOR_PROTEGIDO") {
@@ -244,7 +261,13 @@ export async function updateUsuarioAction(
   try {
     const allowAdministrador = canManageAdministrador(context.perfis);
 
-    await assertAssignablePerfil(parsed.data.perfilId, allowAdministrador);
+    // Na edicao o chefe de setor so e aceito se o alvo JA for chefe (checado
+    // dentro da transacao); nunca promove alguem a chefe por aqui.
+    const codigoPerfil = await assertAssignablePerfil(
+      parsed.data.perfilId,
+      allowAdministrador,
+      { permitirChefeSetor: true },
+    );
 
     const metadata = await getRequestMetadata();
     const usuario = await prisma.$transaction(async (tx) => {
@@ -264,6 +287,7 @@ export async function updateUsuarioAction(
           username: true,
           email: true,
           cpf: true,
+          responsavel: { select: { id: true } },
           colegios: {
             where: { colegioId: context.colegioId },
             select: {
@@ -296,6 +320,15 @@ export async function updateUsuarioAction(
         throw new Error("ADMINISTRADOR_PROTEGIDO");
       }
 
+      const jaEraChefe = previous.colegios[0].perfis.some(
+        (usuarioPerfil) =>
+          usuarioPerfil.perfil.codigo === ROLE_CODES.CHEFE_DE_SETOR,
+      );
+      const seraChefe = codigoPerfil === ROLE_CODES.CHEFE_DE_SETOR;
+      if (seraChefe && !jaEraChefe) {
+        throw new Error("CHEFE_SETOR_TELA_PROPRIA");
+      }
+
       const passwordHash = parsed.data.password
         ? await hashPassword(parsed.data.password)
         : undefined;
@@ -314,14 +347,25 @@ export async function updateUsuarioAction(
 
       const usuarioColegioId = previous.colegios[0].id;
 
+      // O perfil RESPONSAVEL de um PM-pai (conta dupla: servico + portal) nao
+      // pode ser apagado ao trocar o perfil de servico.
       await tx.usuarioColegioPerfil.deleteMany({
         where: {
           usuarioColegioId,
           perfilId: {
             not: parsed.data.perfilId,
           },
+          ...(previous.responsavel
+            ? { perfil: { codigo: { not: ROLE_CODES.RESPONSAVEL } } }
+            : {}),
         },
       });
+      // Quem deixa de ser chefe de setor perde as permissoes individuais.
+      if (!seraChefe) {
+        await tx.usuarioColegioPermissao.deleteMany({
+          where: { usuarioColegioId },
+        });
+      }
 
       await tx.usuarioColegioPerfil.upsert({
         where: {
@@ -380,6 +424,12 @@ export async function updateUsuarioAction(
 
     if (error instanceof Error && error.message === "PERFIL_INVALIDO") {
       return actionError("Perfil inválido para o colégio ativo.");
+    }
+
+    if (error instanceof Error && error.message === "CHEFE_SETOR_TELA_PROPRIA") {
+      return actionError(
+        "Chefe de setor é cadastrado em Usuários > Chefes de setor.",
+      );
     }
 
     if (error instanceof Error && error.message === "ADMINISTRADOR_PROTEGIDO") {

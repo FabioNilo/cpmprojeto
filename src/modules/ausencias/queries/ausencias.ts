@@ -48,13 +48,21 @@ export async function listAvisosDoResponsavel(usuarioId: string, colegioId: stri
   });
 }
 
-export type FiltroAvisos = { status: "PENDENTE" | "TODOS"; busca?: string };
+export type FiltroAvisos = {
+  status: "PENDENTE" | "TODOS";
+  busca?: string;
+  // Conflito de interesse (PM-pai em modo servico): filhos do usuario.
+  excluirAlunoIds?: string[];
+};
 
 export async function listAvisosEscola(colegioId: string, filtro: FiltroAvisos) {
   const busca = filtro.busca?.trim();
   return prisma.avisoAusencia.findMany({
     where: {
       colegioId,
+      ...(filtro.excluirAlunoIds && filtro.excluirAlunoIds.length > 0
+        ? { alunoId: { notIn: filtro.excluirAlunoIds } }
+        : {}),
       ...(filtro.status === "PENDENTE" ? { status: "PENDENTE" as const } : {}),
       ...(busca
         ? { aluno: { nome: { contains: busca, mode: "insensitive" as const } } }

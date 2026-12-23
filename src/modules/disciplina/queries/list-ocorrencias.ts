@@ -11,6 +11,7 @@ export async function listOcorrencias(
   input: {
     escopo: Escopo;
     usuarioId: string;
+    alunosImpedidos?: string[];
     status?: StatusOcorrencia;
     dataInicio?: Date;
     dataFimExclusivo?: Date;
@@ -20,6 +21,14 @@ export async function listOcorrencias(
     where: {
       colegioId,
       ...(input.escopo === "OWN" ? { comunicanteId: input.usuarioId } : {}),
+      // Conflito de interesse: nao lista processo envolvendo filho do usuario.
+      ...(input.alunosImpedidos && input.alunosImpedidos.length > 0
+        ? {
+            NOT: {
+              alunos: { some: { alunoId: { in: input.alunosImpedidos } } },
+            },
+          }
+        : {}),
       ...(input.status ? { status: input.status } : {}),
       ...(input.dataInicio && input.dataFimExclusivo
         ? {

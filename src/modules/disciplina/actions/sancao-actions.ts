@@ -39,6 +39,7 @@ import {
 } from "../services/sancao-rules";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
 import { ajustarPontosDaSancao } from "../services/efeito-pontos";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -95,6 +96,11 @@ export async function aplicarSancaoAction(
   if (!parsed.success) {
     return actionError("Dados inválidos para aplicar a sanção.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -271,6 +277,11 @@ export async function anularSancaoAction(
     return actionError("Informe o motivo da anulação.");
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
+
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
@@ -348,6 +359,11 @@ export async function registrarCumprimentoSancaoAction(
     return actionError("Dados inválidos.");
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
+
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
@@ -413,6 +429,11 @@ async function alternarEfeitos(
   if (!parsed.success) {
     return actionError("Informe o motivo.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
