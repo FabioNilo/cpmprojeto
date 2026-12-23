@@ -22,7 +22,7 @@ import { TERMO_RESPONSAVEL_VERSAO } from "../termo";
 const schema = z
   .object({
     aceite: z.literal("on", {
-      errorMap: () => ({ message: "É necessário aceitar o termo." }),
+      error: "É necessário aceitar o termo.",
     }),
     novaSenha: z.string().min(8, "Mínimo de 8 caracteres.").max(128),
     confirmarSenha: z.string(),
