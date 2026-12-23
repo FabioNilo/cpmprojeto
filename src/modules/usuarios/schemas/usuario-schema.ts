@@ -33,3 +33,8 @@ export const updateUsuarioSchema = createUsuarioSchema
     id: z.string().uuid(),
     password: optionalText.pipe(z.string().min(8).max(128).optional()),
   });
+
+export const alterarPerfilUsuarioSchema = z.object({
+  id: z.string().uuid(),
+  perfilId: z.coerce.number().int().positive(),
+});

@@ -16,10 +16,12 @@ export const aplicarSancaoSchema = z.object({
     .string()
     .trim()
     .optional()
-    .transform((valor) => (valor && valor.length > 0 ? valor : undefined))
+    .transform((valor) =>
+      valor && valor.length > 0 ? Number(valor) : undefined,
+    )
     .pipe(
-      z.coerce
-        .number()
+      z
+        .number({ error: "Informe um número válido." })
         .min(-10, "O impacto manual não pode ser menor que -10.")
         .max(0, "O impacto manual não pode ser positivo.")
         .optional(),
