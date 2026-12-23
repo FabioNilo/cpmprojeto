@@ -8,6 +8,7 @@ import { listSolicitacoesSenhaEquipe } from "@/modules/responsaveis/queries/list
 import { listPerfisAtivos } from "@/modules/rbac/queries/list-perfis";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 import { CreateUsuarioForm } from "@/modules/usuarios/components/create-usuario-form";
+import { AlterarPerfilForm } from "@/modules/usuarios/components/alterar-perfil-form";
 import { ToggleUsuarioForm } from "@/modules/usuarios/components/toggle-usuario-form";
 import { UpdateUsuarioForm } from "@/modules/usuarios/components/update-usuario-form";
 import { listUsuariosByColegio } from "@/modules/usuarios/queries/list-usuarios";
@@ -89,7 +90,7 @@ export default async function UsuariosPage() {
             header: "Perfis",
             render: (usuario) =>
               usuario.colegios[0]?.perfis
-                .map((usuarioPerfil) => usuarioPerfil.perfil.codigo)
+                .map((usuarioPerfil) => usuarioPerfil.perfil.nome)
                 .join(", ") || "-",
           },
           {
@@ -100,6 +101,11 @@ export default async function UsuariosPage() {
             header: "Ações",
             render: (usuario) => (
               <div className="flex flex-col gap-2">
+                <AlterarPerfilForm
+                  id={usuario.id}
+                  perfilId={usuario.colegios[0]?.perfis[0]?.perfilId}
+                  perfis={perfis}
+                />
                 <ToggleUsuarioForm ativo={usuario.ativo} id={usuario.id} />
                 {usuario.ativo ? (
                   <GerarLinkTemporarioForm

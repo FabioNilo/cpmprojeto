@@ -53,6 +53,7 @@ export async function listUsuariosByColegio(
               perfil: {
                 select: {
                   codigo: true,
+                  nome: true,
                 },
               },
             },
