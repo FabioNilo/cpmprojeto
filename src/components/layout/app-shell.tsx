@@ -3,6 +3,7 @@ import { logoutAction } from "@/modules/auth/actions/logout-action";
 import { TenantSwitcher } from "@/modules/tenancy/components/tenant-switcher";
 import type { TenantContext } from "@/modules/tenancy/services/tenant-context";
 
+import { FaixaUsuario } from "./faixa-usuario";
 import { AppNav } from "./app-nav";
 import { Breadcrumbs } from "./breadcrumbs";
 import { MobileNav } from "./mobile-nav";
@@ -35,12 +36,7 @@ export function AppShell({ context, children }: AppShellProps) {
 
   return (
     <div className="min-h-screen bg-slate-100">
-      {/* Celular: faixa compacta; as acoes ficam no menu "Mais". */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] print:hidden md:hidden">
-        <p className="truncate px-4 py-3 text-sm font-semibold text-slate-950">
-          {context.colegioNome}
-        </p>
-      </header>
+      <FaixaUsuario context={context} />
 
       <header className="hidden border-b border-slate-200 bg-white print:hidden md:block">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
@@ -54,7 +50,6 @@ export function AppShell({ context, children }: AppShellProps) {
           </div>
           <div className="flex flex-wrap items-end justify-end gap-3">
             <TenantSwitcher context={context} />
-            <BotaoSair />
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-3 pb-3">

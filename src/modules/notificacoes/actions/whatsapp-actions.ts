@@ -20,6 +20,7 @@ import {
   normalizarTelefoneWhatsapp,
   urlWhatsapp,
 } from "../services/whatsapp-rules";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 const envioSchema = z.object({
   ocorrenciaAlunoId: z.string().uuid(),
@@ -44,6 +45,11 @@ export async function registrarEnvioWhatsappAction(input: {
   if (!parsed.success) {
     return { ok: false, erro: "Escreva a mensagem (até 3.000 caracteres)." };
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return { ok: false, erro: conflito.message ?? "Conflito de interesse." };
 
   try {
     const processo = await prisma.ocorrenciaAluno.findFirst({

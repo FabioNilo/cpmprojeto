@@ -16,6 +16,7 @@ import {
 } from "@/modules/disciplina/components/comportamento-forms";
 import { GerarFichaForm } from "@/modules/disciplina/components/ficha-form";
 import { VerConteudoFicha } from "@/modules/disciplina/components/ver-conteudo-ficha";
+import { alunoImpedido } from "@/modules/disciplina/services/conflito-interesse";
 import { getExtratoAluno } from "@/modules/disciplina/queries/get-extrato-aluno";
 import { getFichaAtual } from "@/modules/disciplina/queries/get-ficha";
 import { listTiposElogio } from "@/modules/disciplina/queries/list-tipos-elogio";
@@ -33,6 +34,8 @@ export default async function ExtratoAlunoPage({
 }) {
   const context = await requirePermission(PERMISSIONS.COMPORTAMENTO_READ);
   const { alunoId } = await params;
+  // Conflito de interesse (PM-pai em modo servico): nao abre a ficha do filho.
+  if (alunoImpedido(context.alunosImpedidos, alunoId)) notFound();
   const { pagina } = await searchParams;
   const paginaPedida = Number(pagina) || 1;
 

@@ -6,10 +6,16 @@ import { prisma } from "@/db/prisma";
 export async function listReconsideracoes(
   colegioId: string,
   apenasPendentes = true,
+  alunosImpedidos: string[] = [],
 ) {
   const reconsideracoes = await prisma.reconsideracao.findMany({
     where: {
-      ocorrenciaAluno: { ocorrencia: { colegioId } },
+      ocorrenciaAluno: {
+        ocorrencia: { colegioId },
+        ...(alunosImpedidos.length > 0
+          ? { alunoId: { notIn: alunosImpedidos } }
+          : {}),
+      },
       ...(apenasPendentes ? { status: "PENDENTE" } : {}),
     },
     orderBy: [{ status: "asc" }, { createdAt: "asc" }],

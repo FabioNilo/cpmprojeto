@@ -37,6 +37,7 @@ import {
 import { proximoNumero } from "../services/numeracao-service";
 import { reavaliarOcorrencia } from "../services/ocorrencia-status-service";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -78,6 +79,11 @@ export async function registrarEnquadramentoAction(
   if (!parsed.success) {
     return actionError("Selecione a transgressão para enquadrar.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -165,6 +171,11 @@ export async function revogarEnquadramentoAction(
     return actionError("Enquadramento inválido.");
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
+
   try {
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
@@ -244,6 +255,11 @@ export async function registrarDecisaoAction(
   if (!parsed.success) {
     return actionError("Confira os dados da decisão.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   const ehAdministrador = context.perfis.includes(ROLE_CODES.ADMINISTRADOR);
 
@@ -451,6 +467,11 @@ export async function revogarDecisaoAction(
   if (!parsed.success) {
     return actionError("Decisão inválida.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();

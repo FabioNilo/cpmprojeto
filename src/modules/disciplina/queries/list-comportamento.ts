@@ -25,6 +25,8 @@ export type FiltroComportamento = {
   serie?: string;
   sala?: string;
   termo?: string;
+  // Conflito de interesse (PM-pai em modo servico): filhos do usuario.
+  excluirAlunoIds?: string[];
 };
 
 export const POR_PAGINA_COMPORTAMENTO = 25;
@@ -52,6 +54,9 @@ export async function listComportamento(
         status: "ATIVO",
         aluno: {
           ativo: true,
+          ...(filtro.excluirAlunoIds && filtro.excluirAlunoIds.length > 0
+            ? { id: { notIn: filtro.excluirAlunoIds } }
+            : {}),
           ...(turmaCond.length > 0
             ? {
                 matriculas: {

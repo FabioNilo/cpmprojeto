@@ -42,6 +42,7 @@ export default async function ComportamentoPage({
         serie: serie || undefined,
         sala: sala || undefined,
         termo: q || undefined,
+        excluirAlunoIds: context.alunosImpedidos,
       },
       paginaPedida,
     ),

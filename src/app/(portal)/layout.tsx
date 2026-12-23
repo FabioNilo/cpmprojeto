@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { logoutAction } from "@/modules/auth/actions/logout-action";
+import { FaixaUsuario } from "@/components/layout/faixa-usuario";
 import { contarNaoLidas } from "@/modules/notificacoes/queries/list-notificacoes-responsavel";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
 
@@ -24,6 +24,7 @@ export default async function PortalLayout({
 
   return (
     <div className="min-h-screen bg-slate-100">
+      <FaixaUsuario context={context} rotulo="Responsável" />
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
@@ -43,14 +44,6 @@ export default async function PortalLayout({
                 Avisos ({naoLidas})
               </Link>
             ) : null}
-            <form action={logoutAction}>
-              <button
-                className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
-                type="submit"
-              >
-                Sair
-              </button>
-            </form>
           </div>
         </div>
       </header>

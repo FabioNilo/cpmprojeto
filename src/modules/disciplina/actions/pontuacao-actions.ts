@@ -23,6 +23,7 @@ import {
   JANELA_REPETICAO_MS,
   travarAluno,
 } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 export async function registrarAjusteAction(
   _previousState: ActionState,
@@ -37,6 +38,11 @@ export async function registrarAjusteAction(
   if (!parsed.success) {
     return actionError("Confira o valor e o motivo do ajuste.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    alunoIds: [parsed.data.alunoId],
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();

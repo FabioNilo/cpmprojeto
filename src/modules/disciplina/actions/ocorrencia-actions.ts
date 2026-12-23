@@ -40,6 +40,7 @@ import {
   proximosNumeros,
 } from "../services/numeracao-service";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 const CAMINHO = "/disciplina/ocorrencias";
 
@@ -78,6 +79,9 @@ export async function createOcorrenciaAction(
   }
 
   const alunoIds = [...new Set(parsed.data.alunoIds)];
+
+  const conflito = await bloquearConflitoDeInteresse(context, { alunoIds });
+  if (conflito) return conflito;
 
   const vinculos = await prisma.alunoVinculoColegio.findMany({
     where: { colegioId: context.colegioId, alunoId: { in: alunoIds } },
@@ -174,6 +178,11 @@ export async function updateOcorrenciaAction(
     return actionError("Confira os dados da comunicação.");
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaId: parsed.data.id,
+  });
+  if (conflito) return conflito;
+
   try {
     const metadata = await getRequestMetadata();
     await prisma.$transaction(async (tx) => {
@@ -245,6 +254,11 @@ export async function enviarOcorrenciaAction(formData: FormData): Promise<void> 
   if (!parsed.success) {
     return;
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaId: parsed.data.id,
+  });
+  if (conflito) return;
 
   const metadata = await getRequestMetadata();
   await prisma.$transaction(async (tx) => {
@@ -400,6 +414,11 @@ export async function iniciarAveriguacaoAction(
     return;
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaId: parsed.data.id,
+  });
+  if (conflito) return;
+
   const metadata = await getRequestMetadata();
   await prisma.$transaction(async (tx) => {
     await travarOcorrencia(tx, { ocorrenciaId: parsed.data.id });
@@ -447,6 +466,11 @@ export async function arquivarOcorrenciaAction(
   if (!parsed.success) {
     return actionError("Informe o motivo do arquivamento.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaId: parsed.data.id,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();

@@ -35,6 +35,7 @@ import {
 } from "../services/d8-rules";
 import { proximoNumero } from "../services/numeracao-service";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -56,6 +57,11 @@ export async function determinarAfastamentoAction(
   if (!parsed.success) {
     return actionError("Informe a justificativa e a data de inicio.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -138,6 +144,11 @@ export async function prorrogarAfastamentoAction(
     return actionError("Afastamento inválido.");
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    afastamentoId: parsed.data.afastamentoId,
+  });
+  if (conflito) return conflito;
+
   try {
     const resultado = await prisma.$transaction(async (tx) => {
       await travarOcorrencia(tx, { afastamentoId: parsed.data.afastamentoId });
@@ -202,6 +213,11 @@ export async function encerrarAfastamentoAction(
     return actionError("Informe o motivo do encerramento.");
   }
 
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    afastamentoId: parsed.data.afastamentoId,
+  });
+  if (conflito) return conflito;
+
   try {
     const resultado = await prisma.$transaction(async (tx) => {
       await travarOcorrencia(tx, { afastamentoId: parsed.data.afastamentoId });
@@ -264,6 +280,11 @@ export async function instaurarSindicanciaAction(
   if (!parsed.success) {
     return actionError("Descreva o objeto da sindicância.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaId: parsed.data.ocorrenciaId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -335,6 +356,11 @@ export async function atualizarSindicanciaAction(
   if (!parsed.success) {
     return actionError("Dados inválidos.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    sindicanciaId: parsed.data.sindicanciaId,
+  });
+  if (conflito) return conflito;
 
   try {
     const resultado = await prisma.$transaction(async (tx) => {
@@ -413,6 +439,11 @@ export async function instaurarConselhoAction(
   if (!parsed.success) {
     return actionError("Descreva o objeto do conselho.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -494,6 +525,11 @@ export async function registrarParecerConselhoAction(
   if (!parsed.success) {
     return actionError("Confira o parecer e a recomendação.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    conselhoId: parsed.data.conselhoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const resultado = await prisma.$transaction(async (tx) => {

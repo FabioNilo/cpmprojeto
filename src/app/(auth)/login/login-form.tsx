@@ -73,15 +73,7 @@ export function LoginForm({ next }: { next?: string }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            className="h-4 w-4 rounded border-slate-300 text-navy-900"
-            name="remember"
-            type="checkbox"
-          />
-          Lembrar-me
-        </label>
+      <div className="flex justify-end">
         <Link
           className="text-sm font-medium text-navy-900 hover:underline"
           href="/forgot-password"

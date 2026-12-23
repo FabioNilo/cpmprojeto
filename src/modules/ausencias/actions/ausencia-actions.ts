@@ -22,6 +22,7 @@ import {
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { TAMANHO_MAX_ANEXO } from "@/modules/disciplina/schemas/anexo-schemas";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 
 import {
@@ -233,6 +234,20 @@ export async function analisarAusenciaAction(
   }
   const { avisoId, resultado } = parsed.data;
   const parecer = parsed.data.parecer.length > 0 ? parsed.data.parecer : null;
+
+  // Conflito de interesse (PM-pai em modo servico): nao analisa aviso do filho.
+  if ((context.alunosImpedidos ?? []).length > 0) {
+    const avisoDoAluno = await prisma.avisoAusencia.findFirst({
+      where: { id: avisoId, colegioId: context.colegioId },
+      select: { alunoId: true },
+    });
+    if (avisoDoAluno) {
+      const conflito = await bloquearConflitoDeInteresse(context, {
+        alunoIds: [avisoDoAluno.alunoId],
+      });
+      if (conflito) return conflito;
+    }
+  }
 
   try {
     const metadata = await getRequestMetadata();

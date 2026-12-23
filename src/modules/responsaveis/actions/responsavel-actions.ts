@@ -305,6 +305,31 @@ export async function toggleResponsavelAccessAction(
     return;
   }
 
+  // PM-pai (conta dupla): o vinculo do colegio e tambem o acesso de SERVICO.
+  // Ligar/desligar o "acesso de responsavel" nao pode derrubar o do militar.
+  const temPerfilDeServico = await prisma.usuarioColegioPerfil.findFirst({
+    where: {
+      usuarioColegio: {
+        usuarioId: responsavel.usuarioId,
+        colegioId: context.colegioId,
+      },
+      perfil: { codigo: { not: ROLE_CODES.RESPONSAVEL } },
+    },
+    select: { perfilId: true },
+  });
+  if (temPerfilDeServico) {
+    await registerAudit({
+      usuarioId: context.usuarioId,
+      colegioId: context.colegioId,
+      acao: "ALTERACAO_ACESSO_RESPONSAVEL_NEGADA",
+      entidade: "responsaveis",
+      entidadeId: responsavel.id,
+      dadosNovos: { motivo: "CONTA_DE_SERVICO_PM_PAI" },
+      metadata: await getRequestMetadata(),
+    });
+    return;
+  }
+
   const usuarioColegio = await prisma.usuarioColegio.upsert({
     where: {
       usuarioId_colegioId: {

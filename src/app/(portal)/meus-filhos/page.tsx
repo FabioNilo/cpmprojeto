@@ -9,6 +9,7 @@ import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { marcarNotificacoesComoLidas } from "@/modules/notificacoes/services/marcar-notificacoes-lidas";
 import { listFilhosComProcessos } from "@/modules/responsaveis/queries/portal";
 import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
+import { rotulo } from "@/lib/rotulos";
 
 export const dynamic = "force-dynamic";
 
@@ -163,7 +164,7 @@ export default async function MeusFilhosPage({
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-slate-500">
-                          {p.ocorrencia.tipo} ·{" "}
+                          {rotulo("tipoOcorrencia", p.ocorrencia.tipo)} ·{" "}
                           {formatarData(p.ocorrencia.dataOcorrencia)}
                         </p>
                         <p className="mt-1 line-clamp-2 text-sm text-slate-700">

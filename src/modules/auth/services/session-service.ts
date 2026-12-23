@@ -1,18 +1,26 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/db/prisma";
 import type { RequestMetadata } from "@/lib/http/request-metadata";
 import { createSessionToken, hashToken } from "@/lib/security/token";
+import { registerAudit } from "@/modules/auditoria/services/audit-service";
+import {
+  caminhoLoginExpirado,
+  MARCADOR_FIM_COOKIE,
+  SESSAO_DURACAO_MS,
+  sessaoVencida,
+} from "@/modules/auth/services/sessao-regras";
 
 export const SESSION_COOKIE_NAME =
   process.env.SESSION_COOKIE_NAME ?? "cpm_session";
 
-const SESSION_DAYS = 8;
-const REMEMBER_SESSION_DAYS = 30;
+// Cabecalho preenchido pelo middleware com o caminho pedido (para voltar a ele
+// depois do login).
+const CAMINHO_HEADER = "x-caminho";
 
 const sessionInclude = {
   usuario: true,
@@ -31,13 +39,12 @@ export type SessionCredentials = {
   expiresAt: Date;
 };
 
-export function buildSessionCredentials(
-  remember?: boolean,
-): SessionCredentials {
+// Sessao de 30 minutos ABSOLUTOS desde o login, sem renovacao (sessao-regras).
+// "Lembrar-me" deixou de existir: nenhuma sessao dura mais que isso.
+export function buildSessionCredentials(): SessionCredentials {
   const token = createSessionToken();
   const tokenHash = hashToken(token);
-  const days = remember ? REMEMBER_SESSION_DAYS : SESSION_DAYS;
-  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + SESSAO_DURACAO_MS);
 
   return { token, tokenHash, expiresAt };
 }
@@ -76,15 +83,22 @@ export async function setSessionCookie(
     path: "/",
     expires: expiresAt,
   });
+  cookieStore.set(MARCADOR_FIM_COOKIE, String(expiresAt.getTime()), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    // Sobrevive um pouco ao fim da sessao para a mensagem "sua sessao expirou".
+    expires: new Date(expiresAt.getTime() + 12 * 60 * 60 * 1000),
+  });
 }
 
 export async function createSession(input: {
   usuarioId: string;
   colegioAtivoId: string;
-  remember?: boolean;
   metadata?: RequestMetadata;
 }): Promise<string> {
-  const credentials = buildSessionCredentials(input.remember);
+  const credentials = buildSessionCredentials();
 
   await persistSession(prisma, {
     usuarioId: input.usuarioId,
@@ -99,12 +113,18 @@ export async function createSession(input: {
   return credentials.token;
 }
 
-export async function getCurrentSession(): Promise<AuthSession | null> {
+type LeituraSessao =
+  | { estado: "ok"; session: AuthSession }
+  | { estado: "sem-cookie" }
+  | { estado: "invalida" }
+  | { estado: "expirada" };
+
+async function lerSessao(): Promise<LeituraSessao> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
   if (!token) {
-    return null;
+    return { estado: "sem-cookie" };
   }
 
   const session = await prisma.sessao.findUnique({
@@ -112,17 +132,39 @@ export async function getCurrentSession(): Promise<AuthSession | null> {
     include: sessionInclude,
   });
 
-  if (
-    !session ||
-    session.revokedAt ||
-    session.expiresAt.getTime() <= Date.now() ||
-    !session.usuario.ativo ||
-    !session.colegioAtivo.ativo
-  ) {
-    return null;
+  // Token inexistente (inclusive adulterado) ou revogado.
+  if (!session || session.revokedAt) {
+    return { estado: "invalida" };
   }
 
-  return session;
+  if (sessaoVencida(session, new Date())) {
+    // Revoga uma unica vez e deixa rastro na auditoria.
+    const { count } = await prisma.sessao.updateMany({
+      where: { id: session.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (count === 1) {
+      await registerAudit({
+        usuarioId: session.usuarioId,
+        colegioId: session.colegioAtivoId,
+        acao: "SESSAO_EXPIRADA",
+        entidade: "sessoes",
+        entidadeId: session.id,
+      });
+    }
+    return { estado: "expirada" };
+  }
+
+  if (!session.usuario.ativo || !session.colegioAtivo.ativo) {
+    return { estado: "invalida" };
+  }
+
+  return { estado: "ok", session };
+}
+
+export async function getCurrentSession(): Promise<AuthSession | null> {
+  const leitura = await lerSessao();
+  return leitura.estado === "ok" ? leitura.session : null;
 }
 
 export async function destroyCurrentSession(): Promise<void> {
@@ -137,16 +179,30 @@ export async function destroyCurrentSession(): Promise<void> {
   }
 
   cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete(MARCADOR_FIM_COOKIE);
+}
+
+async function caminhoPedido(): Promise<string | null> {
+  try {
+    return (await headers()).get(CAMINHO_HEADER);
+  } catch {
+    return null;
+  }
 }
 
 export async function requireSession(): Promise<AuthSession> {
-  const session = await getCurrentSession();
+  const leitura = await lerSessao();
 
-  if (!session) {
+  if (leitura.estado === "ok") {
+    return leitura.session;
+  }
+
+  if (leitura.estado === "sem-cookie") {
     redirect("/login");
   }
 
-  return session;
+  // Havia sessao e ela deixou de valer: avisa e volta para onde estava.
+  redirect(caminhoLoginExpirado(await caminhoPedido()));
 }
 
 // Encerra todas as sessoes ativas do usuario (opcionalmente exceto uma).

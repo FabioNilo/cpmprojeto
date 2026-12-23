@@ -15,6 +15,7 @@ import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
 import { requirePermission } from "@/modules/rbac/services/rbac-service";
 
+import { bloquearConflitoDeInteresse } from "../services/conflito-interesse-guard";
 import { classificarFaixa } from "../services/faixa-comportamento";
 import { canonicalJson } from "../services/ficha-hash";
 import { resumoPontuacao } from "../services/pontuacao";
@@ -34,6 +35,10 @@ export async function gerarFichaAction(
   if (!/^[0-9a-f-]{36}$/i.test(alunoId)) {
     return actionError("Aluno inválido.");
   }
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    alunoIds: [alunoId],
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();

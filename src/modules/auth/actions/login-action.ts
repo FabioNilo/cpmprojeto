@@ -38,7 +38,6 @@ export async function loginAction(
   const parsed = loginSchema.safeParse({
     identifier: formData.get("identifier"),
     password: formData.get("password"),
-    remember: formData.get("remember") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -124,7 +123,7 @@ export async function loginAction(
   }
 
   const colegioAtivo = usuario.colegios[0].colegio;
-  const credentials = buildSessionCredentials(parsed.data.remember === "on");
+  const credentials = buildSessionCredentials();
 
   await prisma.$transaction(async (tx) => {
     await persistSession(tx, {

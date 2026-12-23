@@ -33,6 +33,7 @@ import {
 import { podeConfirmarCienciaResultado } from "../services/solucao-rules";
 import { reavaliarOcorrencia } from "../services/ocorrencia-status-service";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 function caminho(ocorrenciaId: string) {
   return `/disciplina/ocorrencias/${ocorrenciaId}`;
@@ -97,6 +98,11 @@ export async function registrarManifestacaoAction(
   if (!parsed.success) {
     return actionError("Confira os dados da manifestação.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -177,6 +183,11 @@ export async function confirmarCienciaAction(
   if (!parsed.success) {
     return actionError("Confira os dados da ciência.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   try {
     const metadata = await getRequestMetadata();
@@ -275,6 +286,11 @@ export async function avaliarManifestacaoAction(
   if (!parsed.success) {
     return actionError("Confira o parecer.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   const acolhida = parsed.data.resultado === "ACOLHER";
 

@@ -16,6 +16,7 @@ import {
   revogarEnquadramentoAction,
 } from "../actions/decisao-actions";
 import { RESULTADOS_DECISAO } from "../constants";
+import { rotulo } from "@/lib/rotulos";
 
 type Opcao = { id: string; codigo: string; descricao: string };
 type OpcaoTransgressao = Opcao & { natureza: string };
@@ -130,7 +131,7 @@ export function AnaliseProcesso({
               >
                 <p className="text-sm text-slate-800">
                   <span className="font-semibold">{e.transgressao.codigo}</span>{" "}
-                  ({e.natureza}) — {e.transgressao.descricao}
+                  ({rotulo("natureza", e.natureza)}) — {e.transgressao.descricao}
                 </p>
                 <p className="text-xs text-slate-500">
                   {formatarDataHora(e.createdAt)} · por {e.registradoPor.nome}
@@ -188,7 +189,7 @@ export function AnaliseProcesso({
               label="Transgressão"
               name="transgressaoId"
               options={opcoes.transgressoes.map((t) => ({
-                label: `${t.codigo} (${t.natureza}) — ${t.descricao}`,
+                label: `${t.codigo} (${rotulo("natureza", t.natureza)}) — ${t.descricao}`,
                 value: t.id,
               }))}
               required

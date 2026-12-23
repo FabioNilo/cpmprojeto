@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 
 import { Brasao } from "@/components/layout/brasao";
 import { destinoAposLogin } from "@/modules/auth/services/destino-login";
+import {
+  MENSAGEM_SESSAO_EXPIRADA,
+  MOTIVO_SESSAO_EXPIRADA,
+} from "@/modules/auth/services/sessao-regras";
 import { getCurrentSession } from "@/modules/auth/services/session-service";
 
 import { LoginForm } from "./login-form";
@@ -16,7 +20,7 @@ export default async function LoginPage({
   searchParams: Promise<SearchParams>;
 }) {
   const session = await getCurrentSession();
-  const { reset, next } = await searchParams;
+  const { reset, next, motivo } = await searchParams;
   const destino = destinoAposLogin(typeof next === "string" ? next : null);
 
   if (session) {
@@ -24,6 +28,7 @@ export default async function LoginPage({
   }
 
   const senhaRedefinida = reset === "ok";
+  const sessaoExpirada = motivo === MOTIVO_SESSAO_EXPIRADA;
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-navy-950">
@@ -57,6 +62,14 @@ export default async function LoginPage({
                 Entrar no sistema
               </h2>
             </div>
+            {sessaoExpirada ? (
+              <p
+                className="mb-5 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900"
+                role="alert"
+              >
+                {MENSAGEM_SESSAO_EXPIRADA}
+              </p>
+            ) : null}
             {senhaRedefinida ? (
               <p className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
                 Senha redefinida. Entre com a nova senha.

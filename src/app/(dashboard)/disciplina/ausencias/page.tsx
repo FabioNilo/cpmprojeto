@@ -30,7 +30,11 @@ export default async function AusenciasPage({
   const sp = await searchParams;
   const status = sp.status === "todos" ? "TODOS" : "PENDENTE";
   const busca = typeof sp.q === "string" ? sp.q : "";
-  const avisos = await listAvisosEscola(context.colegioId, { status, busca });
+  const avisos = await listAvisosEscola(context.colegioId, {
+    status,
+    busca,
+    excluirAlunoIds: context.alunosImpedidos,
+  });
 
   const aba = (valor: "pendentes" | "todos", rotulo: string) => {
     const ativo = (valor === "todos") === (status === "TODOS");

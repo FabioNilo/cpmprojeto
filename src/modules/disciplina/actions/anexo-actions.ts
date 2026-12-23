@@ -31,6 +31,7 @@ import {
   enviarAnexoSchema,
   TAMANHO_MAX_ANEXO,
 } from "../schemas/anexo-schemas";
+import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
 
 export async function enviarAnexoAction(
   _previousState: ActionState,
@@ -52,6 +53,12 @@ export async function enviarAnexoAction(
   if (!parsed.success) {
     return actionError("Dados do anexo inválidos.");
   }
+
+  const conflito = await bloquearConflitoDeInteresse(context, {
+    ocorrenciaId: parsed.data.ocorrenciaId,
+    ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId,
+  });
+  if (conflito) return conflito;
 
   const arquivo = formData.get("arquivo");
   if (!(arquivo instanceof File) || arquivo.size === 0) {
