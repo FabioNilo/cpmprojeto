@@ -16,8 +16,9 @@ type Props = {
 
 type RespostaSessao = { ativa: boolean; expiraEm?: number; agora?: number };
 
-// Contador "sessao expira em mm:ss", aviso aos 5 min e, ao zerar, um dialogo
-// modal. O dialogo trava a tela SEM recarregar a pagina: o que a pessoa
+// Contador "sessao expira em mm:ss" (30 min sem atividade), aviso aos 5 min e,
+// ao zerar, um dialogo modal. Mexer na tela (digitar, clicar, rolar) avisa o
+// servidor e renova o prazo. O dialogo trava a tela SEM recarregar a pagina: o que a pessoa
 // digitou num formulario longo continua la, e ela entra de novo numa nova
 // aba e volta. A seguranca real e do servidor; isto e so aviso.
 export function RelogioSessao({ fimEm, agoraServidor }: Props) {
@@ -60,6 +61,35 @@ export function RelogioSessao({ fimEm, agoraServidor }: Props) {
     return false;
   }, []);
 
+  // Atividade na tela renova a sessao (no maximo 1 aviso por minuto). Nao
+  // renova depois de expirada: ai a pessoa precisa entrar de novo.
+  const ultimoAviso = useRef(0);
+  const fimRef = useRef<number | null>(null);
+  useEffect(() => {
+    fimRef.current = fim;
+  }, [fim]);
+  useEffect(() => {
+    const avisar = () => {
+      const agora = Date.now();
+      if (fimRef.current === null || agora >= fimRef.current) return;
+      if (agora - ultimoAviso.current < 60_000) return;
+      ultimoAviso.current = agora;
+      fetch("/api/sessao", { method: "POST", cache: "no-store" })
+        .then((r) => r.json() as Promise<RespostaSessao>)
+        .then((dados) => {
+          if (dados.ativa && dados.expiraEm && dados.agora) {
+            setFim(dados.expiraEm + (Date.now() - dados.agora));
+          }
+        })
+        .catch(() => undefined);
+    };
+    const eventos = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    for (const e of eventos) window.addEventListener(e, avisar, { passive: true });
+    return () => {
+      for (const e of eventos) window.removeEventListener(e, avisar);
+    };
+  }, []);
+
   // Controla o dialogo e, enquanto expirada, detecta o novo login (outra aba).
   useEffect(() => {
     const el = dialogo.current;
@@ -84,7 +114,7 @@ export function RelogioSessao({ fimEm, agoraServidor }: Props) {
             ? "bg-amber-400 text-amber-950"
             : "bg-white/10 text-slate-200"
         }`}
-        title="A sessão dura 30 minutos desde o login"
+        title="A sessão expira após 30 minutos sem uso"
       >
         <span className="hidden sm:inline">sessão expira em&nbsp;</span>
         <span className="sm:hidden">expira&nbsp;</span>

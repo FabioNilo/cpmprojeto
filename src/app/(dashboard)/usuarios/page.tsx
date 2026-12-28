@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { AdminPage } from "@/components/layout/admin-page";
 import { FormSection } from "@/components/forms/form-section";
 import { DataTable } from "@/components/ui/data-table";
@@ -15,14 +17,30 @@ import { listUsuariosByColegio } from "@/modules/usuarios/queries/list-usuarios"
 
 export const dynamic = "force-dynamic";
 
-export default async function UsuariosPage() {
+export default async function UsuariosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}) {
   const context = await requirePermission(PERMISSIONS.USUARIOS_MANAGE);
+  const { q, page } = await searchParams;
   const isAdministrador = context.perfis.includes(ROLE_CODES.ADMINISTRADOR);
-  const [usuarios, perfis, solicitacoesPendentes] = await Promise.all([
-    listUsuariosByColegio(context.colegioId, isAdministrador),
+  const [resultado, perfis, solicitacoesPendentes] = await Promise.all([
+    listUsuariosByColegio(context.colegioId, isAdministrador, {
+      page: page ? Number(page) : 1,
+      termo: q,
+    }),
     listPerfisAtivos(isAdministrador),
     listSolicitacoesSenhaEquipe(context.colegioId, isAdministrador),
   ]);
+
+  const usuarios = resultado.linhas;
+  const linkPagina = (p: number) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    sp.set("page", String(p));
+    return `/usuarios?${sp.toString()}`;
+  };
 
   return (
     <AdminPage
@@ -74,6 +92,25 @@ export default async function UsuariosPage() {
       >
         <CreateUsuarioForm perfis={perfis} />
       </FormSection>
+      <form action="/usuarios" className="mb-3 flex gap-2" method="get">
+        <input
+          className="h-10 w-full max-w-sm rounded-md border border-slate-300 px-3 text-sm"
+          defaultValue={q ?? ""}
+          name="q"
+          placeholder="Buscar por nome ou usuário"
+          type="search"
+        />
+        <button
+          className="h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
+          type="submit"
+        >
+          Buscar
+        </button>
+      </form>
+      <p className="mb-2 text-sm text-slate-600">
+        {resultado.total} usuário(s) · página {resultado.page} de{" "}
+        {resultado.totalPaginas}
+      </p>
       <DataTable
         columns={[
           {
@@ -131,6 +168,26 @@ export default async function UsuariosPage() {
         getRowId={(usuario) => usuario.id}
         rows={usuarios}
       />
+      {resultado.totalPaginas > 1 ? (
+        <div className="mt-3 flex gap-2 text-sm">
+          {resultado.page > 1 ? (
+            <Link
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5"
+              href={linkPagina(resultado.page - 1)}
+            >
+              Anterior
+            </Link>
+          ) : null}
+          {resultado.page < resultado.totalPaginas ? (
+            <Link
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5"
+              href={linkPagina(resultado.page + 1)}
+            >
+              Próxima
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </AdminPage>
   );
 }

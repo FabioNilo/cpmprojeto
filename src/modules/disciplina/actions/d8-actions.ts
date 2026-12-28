@@ -30,6 +30,8 @@ import {
   formatarNumeroSindicancia,
   podeConcluirConselho,
   podeConcluirSindicancia,
+  podeInstaurarConselho,
+  podeInstaurarSindicancia,
   podeEncerrarAfastamento,
   podeProrrogarAfastamento,
 } from "../services/d8-rules";
@@ -297,6 +299,14 @@ export async function instaurarSindicanciaAction(
       if (!ocorrencia) {
         throw new Error("OCORRENCIA_NAO_ENCONTRADA");
       }
+      // Uma unica sindicancia por caso (a ocorrencia esta travada acima).
+      const existentes = await tx.sindicancia.findMany({
+        where: { ocorrenciaId: ocorrencia.id },
+        select: { status: true },
+      });
+      if (!podeInstaurarSindicancia(existentes)) {
+        throw new Error("SINDICANCIA_JA_EXISTE");
+      }
       const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
@@ -463,6 +473,14 @@ export async function instaurarConselhoAction(
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
+      // O conselho so vem depois da sindicancia concluida do caso.
+      const sindicancias = await tx.sindicancia.findMany({
+        where: { ocorrenciaId: processo.ocorrenciaId },
+        select: { status: true },
+      });
+      if (!podeInstaurarConselho(sindicancias)) {
+        throw new Error("CONSELHO_SEM_SINDICANCIA_CONCLUIDA");
+      }
       const ano = anoBahia();
       const sequencial = await proximoNumero(
         tx,
@@ -592,6 +610,9 @@ function mapErro(error: unknown): ActionState {
   const mensagens: Record<string, string> = {
     PROCESSO_NAO_ENCONTRADO: "Processo não encontrado no colégio ativo.",
     OCORRENCIA_NAO_ENCONTRADA: "Ocorrência não encontrada no colégio ativo.",
+    SINDICANCIA_JA_EXISTE: "Este caso já tem uma sindicância. Só é permitida uma por caso.",
+    CONSELHO_SEM_SINDICANCIA_CONCLUIDA:
+      "O conselho disciplinar só pode ser instaurado depois da sindicância concluída.",
   };
   if (error instanceof Error && mensagens[error.message]) {
     return actionError(mensagens[error.message]);

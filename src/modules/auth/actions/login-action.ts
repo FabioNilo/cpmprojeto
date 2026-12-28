@@ -126,6 +126,27 @@ export async function loginAction(
   const credentials = buildSessionCredentials();
 
   await prisma.$transaction(async (tx) => {
+    // Um login por pessoa: entrar de novo encerra as sessoes anteriores
+    // (outro aparelho ou aba), e fica registrado.
+    const anteriores = await tx.sessao.updateMany({
+      where: { usuarioId: usuario.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (anteriores.count > 0) {
+      await registerAudit(
+        {
+          usuarioId: usuario.id,
+          colegioId: colegioAtivo.id,
+          acao: "SESSOES_ANTERIORES_ENCERRADAS",
+          entidade: "usuarios",
+          entidadeId: usuario.id,
+          dadosNovos: { sessoesEncerradas: anteriores.count },
+          metadata,
+        },
+        tx,
+      );
+    }
+
     await persistSession(tx, {
       usuarioId: usuario.id,
       colegioAtivoId: colegioAtivo.id,

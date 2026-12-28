@@ -823,6 +823,7 @@ export default async function OcorrenciaDetalhePage({
                 ocorrenciaId={ocorrencia.id}
                 podeGerir={permiteSindicancia}
                 sindicanciasAtivas={ocorrencia.sindicancias}
+                podeInstaurar={ocorrencia.sindicancias.length === 0}
               />
             </div>
           </div>
@@ -924,6 +925,9 @@ export default async function OcorrenciaDetalhePage({
                     conselhoAbertoId={conselhoAberto?.id ?? null}
                     ocorrenciaAlunoId={processo.id}
                     podeGerir={permiteConselho}
+                    podeInstaurar={ocorrencia.sindicancias.some(
+                      (x) => x.status === "CONCLUIDA",
+                    )}
                   />
                 </div>
               </div>

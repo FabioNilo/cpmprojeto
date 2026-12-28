@@ -116,4 +116,29 @@ describe("loginAction", () => {
     expect(resultado.error).toBe("CPF/usuário ou senha inválidos.");
     expect(cookieStore.has("cpm_session")).toBe(false);
   });
+
+  it("um novo login encerra a sessao anterior e audita", async () => {
+    const colegio = await usuarioComAcesso("duas.sessoes", "Senha@12345");
+    const entrar = () =>
+      loginAction(
+        {},
+        formData({ identifier: "duas.sessoes", password: "Senha@12345" }),
+      ).catch(() => undefined);
+
+    await entrar();
+    await entrar();
+
+    const sessoes = await prisma.sessao.findMany({
+      where: { colegioAtivoId: colegio.id },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(sessoes).toHaveLength(2);
+    expect(sessoes[0].revokedAt).not.toBeNull();
+    expect(sessoes[1].revokedAt).toBeNull();
+
+    const auditoria = await prisma.auditoria.count({
+      where: { acao: "SESSOES_ANTERIORES_ENCERRADAS", colegioId: colegio.id },
+    });
+    expect(auditoria).toBe(1);
+  });
 });

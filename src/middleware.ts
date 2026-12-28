@@ -45,7 +45,7 @@ export function middleware(request: NextRequest) {
   const fim = lerMarcadorFim(request.cookies.get(MARCADOR_FIM_COOKIE)?.value);
 
   if (!isPublicPath) {
-    // Sessao de 30 min absolutos: barra cedo, sem ir ao banco. O banco
+    // Teto de 12 h desde o login: barra cedo, sem ir ao banco. O banco
     // continua sendo a decisao final (session-service).
     if (fim !== null && Date.now() >= fim) {
       return irParaLogin(request, true);
