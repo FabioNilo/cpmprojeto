@@ -8,7 +8,7 @@ import { idleActionState } from "@/lib/actions/action-state";
 
 import { concluirPrimeiroAcessoAction } from "../actions/primeiro-acesso-action";
 
-export function PrimeiroAcessoForm() {
+export function PrimeiroAcessoForm({ soTermo = false }: { soTermo?: boolean }) {
   const [state, action] = useActionState(
     concluirPrimeiroAcessoAction,
     idleActionState,
@@ -26,32 +26,36 @@ export function PrimeiroAcessoForm() {
         <span>Li e aceito o Termo de Responsabilidade acima.</span>
       </label>
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700">
-          Nova senha
-        </span>
-        <input
-          autoComplete="new-password"
-          className="h-11 w-full rounded-md border border-slate-300 px-3 text-sm"
-          minLength={8}
-          name="novaSenha"
-          required
-          type="password"
-        />
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700">
-          Repita a nova senha
-        </span>
-        <input
-          autoComplete="new-password"
-          className="h-11 w-full rounded-md border border-slate-300 px-3 text-sm"
-          minLength={8}
-          name="confirmarSenha"
-          required
-          type="password"
-        />
-      </label>
+      {soTermo ? null : (
+        <>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">
+              Nova senha
+            </span>
+            <input
+              autoComplete="new-password"
+              className="h-11 w-full rounded-md border border-slate-300 px-3 text-sm"
+              minLength={8}
+              name="novaSenha"
+              required
+              type="password"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">
+              Repita a nova senha
+            </span>
+            <input
+              autoComplete="new-password"
+              className="h-11 w-full rounded-md border border-slate-300 px-3 text-sm"
+              minLength={8}
+              name="confirmarSenha"
+              required
+              type="password"
+            />
+          </label>
+        </>
+      )}
 
       <div className="space-y-2">
         <SubmitButton pendingLabel="Salvando...">

@@ -19,6 +19,11 @@ import { getTenantContext } from "@/modules/tenancy/services/tenant-context";
 
 import { TERMO_RESPONSAVEL_VERSAO } from "../termo";
 
+// PM-pai: a senha e a mesma do modo servico; so o aceite do termo.
+const schemaSoTermo = z.object({
+  aceite: z.literal("on", { error: "É necessário aceitar o termo." }),
+});
+
 const schema = z
   .object({
     aceite: z.literal("on", {
@@ -44,11 +49,14 @@ export async function concluirPrimeiroAcessoAction(
     redirect("/meus-filhos");
   }
 
-  const parsed = schema.safeParse({
-    aceite: formData.get("aceite"),
-    novaSenha: formData.get("novaSenha"),
-    confirmarSenha: formData.get("confirmarSenha"),
-  });
+  const soTermo = context.onboardingSoTermo;
+  const parsed = soTermo
+    ? schemaSoTermo.safeParse({ aceite: formData.get("aceite") })
+    : schema.safeParse({
+        aceite: formData.get("aceite"),
+        novaSenha: formData.get("novaSenha"),
+        confirmarSenha: formData.get("confirmarSenha"),
+      });
   if (!parsed.success) {
     return actionError(
       parsed.error.issues[0]?.message ?? "Confira os dados informados.",
@@ -57,20 +65,26 @@ export async function concluirPrimeiroAcessoAction(
 
   const session = await requireSession();
   const metadata = await getRequestMetadata();
-  const passwordHash = await hashPassword(parsed.data.novaSenha);
+  const novaSenha = soTermo
+    ? undefined
+    : (parsed.data as unknown as { novaSenha: string }).novaSenha;
+  const passwordHash = novaSenha ? await hashPassword(novaSenha) : undefined;
 
   await prisma.$transaction(async (tx) => {
     await tx.usuario.update({
       where: { id: context.usuarioId },
       data: {
-        passwordHash,
-        mudarSenhaObrigatoria: false,
+        ...(passwordHash
+          ? { passwordHash, mudarSenhaObrigatoria: false }
+          : {}),
         termoResponsavelAceitoEm: new Date(),
         termoResponsavelVersao: TERMO_RESPONSAVEL_VERSAO,
       },
     });
-    // Encerra outras sessoes (mantem a atual).
-    await revogarSessoesDoUsuario(tx, context.usuarioId, session.id);
+    // Encerra outras sessoes (mantem a atual) so quando a senha mudou.
+    if (passwordHash) {
+      await revogarSessoesDoUsuario(tx, context.usuarioId, session.id);
+    }
 
     await registerAudit(
       {
@@ -84,17 +98,19 @@ export async function concluirPrimeiroAcessoAction(
       },
       tx,
     );
-    await registerAudit(
-      {
-        usuarioId: context.usuarioId,
-        colegioId: context.colegioId,
-        acao: "ALTERACAO_SENHA",
-        entidade: "usuarios",
-        entidadeId: context.usuarioId,
-        metadata,
-      },
-      tx,
-    );
+    if (passwordHash) {
+      await registerAudit(
+        {
+          usuarioId: context.usuarioId,
+          colegioId: context.colegioId,
+          acao: "ALTERACAO_SENHA",
+          entidade: "usuarios",
+          entidadeId: context.usuarioId,
+          metadata,
+        },
+        tx,
+      );
+    }
   });
 
   redirect("/meus-filhos");

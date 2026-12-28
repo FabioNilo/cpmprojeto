@@ -48,10 +48,13 @@ export function SindicanciaAcoes({
   ocorrenciaId,
   podeGerir,
   sindicanciasAtivas,
+  podeInstaurar,
 }: {
   ocorrenciaId: string;
   podeGerir: boolean;
   sindicanciasAtivas: Array<{ id: string; status: string }>;
+  // Uma unica sindicancia por caso.
+  podeInstaurar: boolean;
 }) {
   const [instState, instAction] = useActionState(
     instaurarSindicanciaAction,
@@ -72,25 +75,33 @@ export function SindicanciaAcoes({
 
   return (
     <div className="space-y-2">
-      <details className="rounded-md border border-slate-200 bg-white p-3">
-        <summary className="cursor-pointer text-sm font-semibold text-navy-900">
-          Instaurar sindicância
-        </summary>
-        <form action={instAction} className="mt-3 space-y-3">
-          <input name="ocorrenciaId" type="hidden" value={ocorrenciaId} />
-          <TextAreaField
-            label="Objeto"
-            name="objeto"
-            placeholder="Descreva o objeto a ser apurado na sindicância."
-            required
-            rows={3}
-          />
-          <div className="space-y-2">
-            <SubmitButton pendingLabel="Instaurando...">Instaurar</SubmitButton>
-            <ActionFeedback state={instState} />
-          </div>
-        </form>
-      </details>
+      {podeInstaurar ? (
+        <details className="rounded-md border border-slate-200 bg-white p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-navy-900">
+            Instaurar sindicância
+          </summary>
+          <form action={instAction} className="mt-3 space-y-3">
+            <input name="ocorrenciaId" type="hidden" value={ocorrenciaId} />
+            <TextAreaField
+              label="Objeto"
+              name="objeto"
+              placeholder="Descreva o objeto a ser apurado na sindicância."
+              required
+              rows={3}
+            />
+            <div className="space-y-2">
+              <SubmitButton pendingLabel="Instaurando...">
+                Instaurar
+              </SubmitButton>
+              <ActionFeedback state={instState} />
+            </div>
+          </form>
+        </details>
+      ) : (
+        <p className="text-xs text-slate-500">
+          Este caso já tem sindicância. Só é permitida uma por caso.
+        </p>
+      )}
 
       {emAberto.map((s) => (
         <form
@@ -99,7 +110,9 @@ export function SindicanciaAcoes({
           className="space-y-2 rounded-md border border-slate-200 bg-white p-3"
         >
           <input name="sindicanciaId" type="hidden" value={s.id} />
-          <p className="text-xs text-slate-500">Sindicância · {rotulo("statusSindicancia", s.status)}</p>
+          <p className="text-xs text-slate-500">
+            Sindicância · {rotulo("statusSindicancia", s.status)}
+          </p>
           <TextAreaField
             label="Conclusão / parecer (obrigatório ao concluir/arquivar)"
             name="conclusao"
@@ -214,7 +227,11 @@ export function AfastamentoAcoes({
     <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
       {afastamentoAtivoStatus === "ATIVO" ? (
         <form action={proAction}>
-          <input name="afastamentoId" type="hidden" value={afastamentoAtivoId} />
+          <input
+            name="afastamentoId"
+            type="hidden"
+            value={afastamentoAtivoId}
+          />
           <SubmitButton pendingLabel="Prorrogando..." variant="secondary">
             Prorrogar (uma única vez, igual período)
           </SubmitButton>
@@ -244,10 +261,13 @@ export function ConselhoAcoes({
   ocorrenciaAlunoId,
   podeGerir,
   conselhoAbertoId,
+  podeInstaurar,
 }: {
   ocorrenciaAlunoId: string;
   podeGerir: boolean;
   conselhoAbertoId: string | null;
+  // Conselho so depois da sindicancia concluida.
+  podeInstaurar: boolean;
 }) {
   const [instState, instAction] = useActionState(
     instaurarConselhoAction,
@@ -260,6 +280,15 @@ export function ConselhoAcoes({
 
   if (!podeGerir) {
     return null;
+  }
+
+  if (!conselhoAbertoId && !podeInstaurar) {
+    return (
+      <p className="text-xs text-slate-500">
+        O conselho disciplinar só pode ser instaurado depois da sindicância
+        concluída.
+      </p>
+    );
   }
 
   if (!conselhoAbertoId) {

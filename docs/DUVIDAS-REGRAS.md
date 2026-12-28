@@ -8,7 +8,7 @@ Cada uma diz o que o sistema faz hoje e o que precisa ser respondido.
 - Enquadramento da conduta: **Art. 52** (como está no papel). O sistema já usa esse artigo na comunicação.
 - Sindicância: **não pode haver mais de uma** para o mesmo caso.
 - Conselho Disciplinar: **só depois da sindicância**.
-  Situação do sistema: ainda não impede. A trava será feita depois de conferir os dados de produção.
+  Situação do sistema: impedido no código (28/12/2026). O conselho exige sindicância **concluída**. O trâmite ocorre fora do sistema; aqui fica só o registro.
 
 ## A. Sindicância e conselho
 
@@ -40,5 +40,5 @@ O sistema hoje: 5 dias iniciais, uma prorrogação, justificativa obrigatória e
    O sistema vai bloquear apenas no caso do **próprio filho**.
 2. O **chefe de setor** deve ver quais telas e fazer quais ações? Quais setores existem e quem os chefia?
    O sistema deixa o administrador marcar as permissões de cada chefe, mas o ideal é partir de uma lista inicial.
-3. A sessão cai a cada 30 minutos. Isso atrapalha o **registro de ocorrência em campo**? Há uso em tablet ou celular compartilhado?
+3. A sessão cai após 30 minutos **sem uso** (decidido em 28/12/2026). Isso atrapalha o **registro de ocorrência em campo**? Há uso em tablet ou celular compartilhado?
 4. O **brasão em alta resolução** (arquivo vetorial ou PNG grande). Hoje só temos 275x267.

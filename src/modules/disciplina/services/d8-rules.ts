@@ -34,6 +34,21 @@ export function podeConcluirSindicancia(status: StatusSindicancia): boolean {
   return status === "INSTAURADA" || status === "EM_ANDAMENTO";
 }
 
+// Regra do Fabio (dez/2026): so uma sindicancia por caso (ocorrencia) e o
+// conselho disciplinar so depois de a sindicancia estar concluida. O tramite em
+// si ocorre fora do sistema; aqui fica o registro para acompanhamento.
+export function podeInstaurarSindicancia(
+  sindicanciasDoCaso: Array<{ status: StatusSindicancia }>,
+): boolean {
+  return sindicanciasDoCaso.length === 0;
+}
+
+export function podeInstaurarConselho(
+  sindicanciasDoCaso: Array<{ status: StatusSindicancia }>,
+): boolean {
+  return sindicanciasDoCaso.some((s) => s.status === "CONCLUIDA");
+}
+
 export function podeConcluirConselho(status: StatusConselho): boolean {
   return status === "INSTAURADO" || status === "EM_SESSAO";
 }

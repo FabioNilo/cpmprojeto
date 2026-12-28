@@ -23,7 +23,9 @@ export default async function PrimeiroAcessoPage() {
           Primeiro acesso
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Aceite o termo e defina uma senha pessoal para continuar.
+          {context.onboardingSoTermo
+            ? "Aceite o termo para continuar. Você segue usando a mesma senha."
+            : "Aceite o termo e defina uma senha pessoal para continuar."}
         </p>
       </div>
 
@@ -41,7 +43,7 @@ export default async function PrimeiroAcessoPage() {
         </div>
       </section>
 
-      <PrimeiroAcessoForm />
+      <PrimeiroAcessoForm soTermo={context.onboardingSoTermo} />
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
   perfisDoModo,
   resolverModo,
 } from "@/modules/auth/services/modo-acesso";
-import { fimDaSessao } from "@/modules/auth/services/sessao-regras";
+import { limiteDaSessao } from "@/modules/auth/services/sessao-regras";
 import { requireSession } from "@/modules/auth/services/session-service";
 import { permissoesEfetivas } from "@/modules/chefe-setor/services/chefe-setor-rules";
 
@@ -31,6 +31,9 @@ export type TenantContext = {
   // Portal do responsavel.
   ehResponsavel: boolean;
   onboardingPendente: boolean;
+  // PM-pai: a senha ja e a dele (usa no modo servico); no primeiro acesso como
+  // responsavel so precisa aceitar o termo, sem trocar a senha.
+  onboardingSoTermo: boolean;
   // PM-pai: modo da sessao (SERVICO/RESPONSAVEL) e modos que a conta permite.
   modo: ModoAcesso;
   modosDisponiveis: ModoAcesso[];
@@ -101,8 +104,10 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
   const termoOk =
     vinculo.usuario.termoResponsavelAceitoEm !== null &&
     vinculo.usuario.termoResponsavelVersao === TERMO_RESPONSAVEL_VERSAO;
+  const contaDeDoisModos = resolucao.modosDisponiveis.length > 1;
   const onboardingPendente =
-    ehResponsavel && (vinculo.usuario.mudarSenhaObrigatoria || !termoOk);
+    ehResponsavel &&
+    (!termoOk || (!contaDeDoisModos && vinculo.usuario.mudarSenhaObrigatoria));
 
   // Isolamento entre modos: so contam os perfis do modo da sessao. Contas de um
   // modo so (todas as de hoje) mantem exatamente os perfis que sempre tiveram.
@@ -140,16 +145,12 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
     usuarioNome: vinculo.usuario.nome,
     usuarioPosto: vinculo.usuario.posto,
     perfisNomes: vinculo.perfis.map((x) => x.perfil.nome),
-    sessaoFimEm: new Date(
-      Math.min(
-        fimDaSessao(session.createdAt).getTime(),
-        session.expiresAt.getTime(),
-      ),
-    ).toISOString(),
+    sessaoFimEm: limiteDaSessao(session).toISOString(),
     perfis,
     permissoes,
     ehResponsavel,
     onboardingPendente,
+    onboardingSoTermo: contaDeDoisModos,
     modo,
     modosDisponiveis: resolucao.modosDisponiveis,
     alunosImpedidos,

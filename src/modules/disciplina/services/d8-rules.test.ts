@@ -8,6 +8,8 @@ import {
   podeConcluirConselho,
   podeConcluirSindicancia,
   podeEncerrarAfastamento,
+  podeInstaurarConselho,
+  podeInstaurarSindicancia,
   podeProrrogarAfastamento,
 } from "./d8-rules";
 
@@ -41,5 +43,22 @@ describe("d8-rules", () => {
     expect(formatarNumeroConselho("CPM-BA-RG", 2026, 4)).toBe(
       "CPM-BA-RG-CD/2026/0004",
     );
+  });
+});
+
+describe("sindicancia unica e conselho depois da sindicancia", () => {
+  it("permite instaurar sindicancia so quando o caso ainda nao tem nenhuma", () => {
+    expect(podeInstaurarSindicancia([])).toBe(true);
+    for (const status of ["INSTAURADA", "EM_ANDAMENTO", "CONCLUIDA", "ARQUIVADA"] as const) {
+      expect(podeInstaurarSindicancia([{ status }])).toBe(false);
+    }
+  });
+
+  it("permite conselho somente com sindicancia concluida", () => {
+    expect(podeInstaurarConselho([])).toBe(false);
+    expect(podeInstaurarConselho([{ status: "INSTAURADA" }])).toBe(false);
+    expect(podeInstaurarConselho([{ status: "EM_ANDAMENTO" }])).toBe(false);
+    expect(podeInstaurarConselho([{ status: "ARQUIVADA" }])).toBe(false);
+    expect(podeInstaurarConselho([{ status: "CONCLUIDA" }])).toBe(true);
   });
 });
