@@ -6,17 +6,6 @@ export const determinarAfastamentoSchema = z.object({
   ocorrenciaAlunoId: z.string().uuid(),
   justificativa: z.string().trim().min(15).max(4000),
   inicioEm: campoDataBahia,
-  diasIniciais: z
-    .union([z.string(), z.number()])
-    .optional()
-    .transform((v) => {
-      if (v === undefined || v === "" || v === null) {
-        return 5;
-      }
-      const n = Number(v);
-      return Number.isFinite(n) ? n : 5;
-    })
-    .pipe(z.number().int().min(1).max(5)),
 });
 
 export const afastamentoIdSchema = z.object({

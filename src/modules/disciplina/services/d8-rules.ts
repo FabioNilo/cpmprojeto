@@ -1,7 +1,7 @@
-// anexoA.txt secao 13: afastamento cautelar - maximo inicial de 5 dias letivos,
-// uma unica prorrogacao por igual periodo. NAO e sancao.
-export const DIAS_MAX_AFASTAMENTO = 5;
-
+// Afastamento cautelar (respostas da empresa, dez/2026): 5 dias LETIVOS, uma
+// unica prorrogacao por igual periodo, so Diretor PM, so em falta de natureza
+// eliminatoria, sem sindicancia previa, encerra sozinho, NAO e sancao e nao
+// gera falta nem perda de pontos. A contagem esta em dias-letivos.ts.
 export type StatusAfastamento = "ATIVO" | "PRORROGADO" | "ENCERRADO" | "REVOGADO";
 export type StatusSindicancia =
   | "INSTAURADA"
@@ -10,12 +10,21 @@ export type StatusSindicancia =
   | "ARQUIVADA";
 export type StatusConselho = "INSTAURADO" | "EM_SESSAO" | "CONCLUIDO";
 
-// Aproximacao: soma dias corridos. O calculo de dias letivos depende do
-// calendario escolar (fora do escopo por ora).
-export function fimAfastamento(inicio: Date, dias: number): Date {
-  const alvo = new Date(inicio);
-  alvo.setDate(alvo.getDate() + dias);
-  return alvo;
+type NaturezaFalta = "LEVE" | "MEDIA" | "GRAVE" | "ELIMINATORIA";
+
+/**
+ * O afastamento so cabe em falta de natureza eliminatoria. Como a urgencia vem
+ * antes do enquadramento formal, vale o motivo sugerido na comunicacao OU algum
+ * enquadramento vigente do processo.
+ */
+export function permiteAfastamentoPorNatureza(dados: {
+  motivoSugeridoNatureza: NaturezaFalta | null;
+  enquadramentos: Array<{ natureza: NaturezaFalta; revogadoEm: Date | null }>;
+}): boolean {
+  if (dados.motivoSugeridoNatureza === "ELIMINATORIA") return true;
+  return dados.enquadramentos.some(
+    (e) => e.natureza === "ELIMINATORIA" && e.revogadoEm === null,
+  );
 }
 
 export function podeProrrogarAfastamento(status: StatusAfastamento): boolean {

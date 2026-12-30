@@ -215,7 +215,8 @@ export async function specPortaria(afastamentoId: string, colegioId: string) {
     matricula: a.ocorrenciaAluno.aluno.matriculaGeral,
     justificativa: a.justificativa,
     inicioEm: a.inicioEm,
-    fimPrevisto: a.fimProrrogado ?? a.fimPrevisto,
+    fimPrevisto: a.fimPrevisto,
+    fimProrrogado: a.fimProrrogado,
     dias: a.diasIniciais,
     determinadoPor: a.determinadoPor.nome,
   });
