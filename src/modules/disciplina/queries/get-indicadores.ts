@@ -2,12 +2,14 @@ import "server-only";
 
 import { prisma } from "@/db/prisma";
 
+import { encerrarAfastamentosVencidos } from "../services/afastamento-service";
 import { classificarFaixa } from "../services/faixa-comportamento";
 import { getResumoPontuacao } from "./get-resumo-pontuacao";
 import { carregarFaixas } from "./list-comportamento";
 
 // Painel disciplinar do colegio ativo (anexoA - visao gerencial).
 export async function getIndicadoresDisciplina(colegioId: string) {
+  await encerrarAfastamentosVencidos(colegioId);
   const [
     ocorrenciasPorStatus,
     processosPorStatus,

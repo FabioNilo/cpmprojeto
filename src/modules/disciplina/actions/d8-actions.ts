@@ -9,7 +9,7 @@ import {
   actionSuccess,
   type ActionState,
 } from "@/lib/actions/action-state";
-import { anoBahia } from "@/lib/datas";
+import { anoBahia, diaBahia } from "@/lib/datas";
 import { getRequestMetadata } from "@/lib/http/request-metadata";
 import { registerAudit } from "@/modules/auditoria/services/audit-service";
 import { PERMISSIONS } from "@/modules/rbac/permissions";
@@ -25,16 +25,25 @@ import {
   parecerConselhoSchema,
 } from "../schemas/d8-schemas";
 import {
-  fimAfastamento,
   formatarNumeroConselho,
   formatarNumeroSindicancia,
   podeConcluirConselho,
   podeConcluirSindicancia,
   podeInstaurarConselho,
   podeInstaurarSindicancia,
+  permiteAfastamentoPorNatureza,
   podeEncerrarAfastamento,
   podeProrrogarAfastamento,
 } from "../services/d8-rules";
+import {
+  carregarDiasNaoLetivos,
+  encerrarAfastamentosVencidos,
+} from "../services/afastamento-service";
+import {
+  calcularFimInicial,
+  calcularFimProrrogado,
+  DIAS_LETIVOS_AFASTAMENTO,
+} from "../services/dias-letivos";
 import { proximoNumero } from "../services/numeracao-service";
 import { travarOcorrencia } from "../services/trava-ocorrencia";
 import { bloquearConflitoDeInteresse } from "@/modules/disciplina/services/conflito-interesse-guard";
@@ -54,7 +63,6 @@ export async function determinarAfastamentoAction(
     ocorrenciaAlunoId: formData.get("ocorrenciaAlunoId"),
     justificativa: formData.get("justificativa"),
     inicioEm: formData.get("inicioEm"),
-    diasIniciais: formData.get("diasIniciais") ?? undefined,
   });
   if (!parsed.success) {
     return actionError("Informe a justificativa e a data de inicio.");
@@ -66,6 +74,7 @@ export async function determinarAfastamentoAction(
   if (conflito) return conflito;
 
   try {
+    await encerrarAfastamentosVencidos(context.colegioId);
     const metadata = await getRequestMetadata();
     const ocorrenciaId = await prisma.$transaction(async (tx) => {
       await travarOcorrencia(tx, { ocorrenciaAlunoId: parsed.data.ocorrenciaAlunoId });
@@ -74,23 +83,53 @@ export async function determinarAfastamentoAction(
           id: parsed.data.ocorrenciaAlunoId,
           ocorrencia: { colegioId: context.colegioId },
         },
-        select: { id: true, ocorrenciaId: true },
+        select: {
+          id: true,
+          ocorrenciaId: true,
+          ocorrencia: {
+            select: { motivoSugerido: { select: { natureza: true } } },
+          },
+          enquadramentos: { select: { natureza: true, revogadoEm: true } },
+          afastamentos: {
+            where: { status: { in: ["ATIVO", "PRORROGADO"] } },
+            select: { id: true },
+          },
+        },
       });
       if (!processo) {
         throw new Error("PROCESSO_NAO_ENCONTRADO");
       }
+      // Falta de natureza eliminatoria (resposta da empresa). Nao exige
+      // sindicancia: ela depende de publicacao e o afastamento e urgente.
+      if (
+        !permiteAfastamentoPorNatureza({
+          motivoSugeridoNatureza:
+            processo.ocorrencia.motivoSugerido?.natureza ?? null,
+          enquadramentos: processo.enquadramentos,
+        })
+      ) {
+        throw new Error("AFASTAMENTO_SO_ELIMINATORIA");
+      }
+      if (processo.afastamentos.length > 0) {
+        throw new Error("AFASTAMENTO_JA_VIGENTE");
+      }
+
+      const inicioDia = diaBahia(parsed.data.inicioEm);
+      const naoLetivos = await carregarDiasNaoLetivos(
+        tx,
+        context.colegioId,
+        inicioDia,
+      );
+      const { fim } = calcularFimInicial(inicioDia, naoLetivos);
 
       const afastamento = await tx.afastamentoCautelar.create({
         data: {
           ocorrenciaAlunoId: processo.id,
           colegioId: context.colegioId,
           justificativa: parsed.data.justificativa,
-          diasIniciais: parsed.data.diasIniciais,
+          diasIniciais: DIAS_LETIVOS_AFASTAMENTO,
           inicioEm: parsed.data.inicioEm,
-          fimPrevisto: fimAfastamento(
-            parsed.data.inicioEm,
-            parsed.data.diasIniciais,
-          ),
+          fimPrevisto: fim,
           determinadoPorId: context.usuarioId,
         },
       });
@@ -102,7 +141,10 @@ export async function determinarAfastamentoAction(
           acao: "AFASTAMENTO_CAUTELAR_DETERMINADO",
           entidade: "afastamentos_cautelares",
           entidadeId: afastamento.id,
-          dadosNovos: { dias: parsed.data.diasIniciais },
+          dadosNovos: {
+            diasLetivos: DIAS_LETIVOS_AFASTAMENTO,
+            fimPrevisto: fim.toISOString(),
+          },
           metadata,
         },
         tx,
@@ -152,6 +194,7 @@ export async function prorrogarAfastamentoAction(
   if (conflito) return conflito;
 
   try {
+    await encerrarAfastamentosVencidos(context.colegioId);
     const resultado = await prisma.$transaction(async (tx) => {
       await travarOcorrencia(tx, { afastamentoId: parsed.data.afastamentoId });
       const afastamento = await carregarAfastamento(
@@ -163,18 +206,25 @@ export async function prorrogarAfastamentoAction(
         return actionError("Afastamento não encontrado.");
       }
       if (!podeProrrogarAfastamento(afastamento.status)) {
-        return actionError("Só é possível uma única prorrogação, com o afastamento ativo.");
+        return actionError(
+          "Só é possível uma única prorrogação, com o afastamento em vigor (antes do fim do prazo).",
+        );
       }
+
+      const ultimoDia = diaBahia(afastamento.fimPrevisto);
+      const naoLetivos = await carregarDiasNaoLetivos(
+        tx,
+        context.colegioId,
+        ultimoDia,
+      );
+      const { fim } = calcularFimProrrogado(ultimoDia, naoLetivos);
 
       await tx.afastamentoCautelar.update({
         where: { id: afastamento.id },
         data: {
           status: "PRORROGADO",
           prorrogadoEm: new Date(),
-          fimProrrogado: fimAfastamento(
-            afastamento.fimPrevisto,
-            afastamento.diasIniciais,
-          ),
+          fimProrrogado: fim,
         },
       });
       await registerAudit(
@@ -195,7 +245,7 @@ export async function prorrogarAfastamentoAction(
     }
 
     revalidatePath(caminho(resultado.ocorrenciaId));
-    return actionSuccess("Afastamento prorrogado por igual período.");
+    return actionSuccess("Afastamento prorrogado por mais 5 dias letivos.");
   } catch {
     return actionError("Não foi possível prorrogar.");
   }
@@ -610,6 +660,9 @@ function mapErro(error: unknown): ActionState {
   const mensagens: Record<string, string> = {
     PROCESSO_NAO_ENCONTRADO: "Processo não encontrado no colégio ativo.",
     OCORRENCIA_NAO_ENCONTRADA: "Ocorrência não encontrada no colégio ativo.",
+    AFASTAMENTO_SO_ELIMINATORIA:
+      "O afastamento cautelar só cabe em falta de natureza eliminatória (motivo sugerido ou enquadramento do processo).",
+    AFASTAMENTO_JA_VIGENTE: "Este aluno já tem um afastamento cautelar em vigor neste processo.",
     SINDICANCIA_JA_EXISTE: "Este caso já tem uma sindicância. Só é permitida uma por caso.",
     CONSELHO_SEM_SINDICANCIA_CONCLUIDA:
       "O conselho disciplinar só pode ser instaurado depois da sindicância concluída.",

@@ -21,18 +21,18 @@ Cada uma diz o que o sistema faz hoje e o que precisa ser respondido.
 6. Existem **prazos** para concluir a sindicância e o conselho? O sistema deve avisar quando vencerem?
 7. Pode haver conselho **sem** sindicância em algum caso (por exemplo, falta gravíssima)? Se sim, quais?
 
-## B. Afastamento cautelar
+## B. Afastamento cautelar (respondido pela empresa em 30/12/2026)
 
-O sistema hoje: 5 dias iniciais, uma prorrogação, justificativa obrigatória e portaria própria.
+Implementado em 30/12/2026:
 
-1. O prazo inicial é **5 dias corridos** ou **dias letivos**? A prorrogação é de quantos dias, e pode ser feita **mais de uma vez**?
-2. Quem pode **determinar** o afastamento e quem pode **prorrogar**?
-3. O afastamento é exigido em **qual tipo de falta**? (O catálogo tem o campo "Gera afastamento".) Ele é obrigatório ou opcional?
-4. Os dias de afastamento contam como **falta** do aluno? Há **reposição de provas e atividades**?
-5. Se o aluno é **absolvido**, o afastamento tem de ser registrado como indevido? Algo é devolvido (pontos, faltas)?
-6. O afastamento termina **sozinho** ao fim do prazo, ou alguém precisa encerrar no sistema?
-7. O afastamento pode ocorrer **sem** sindicância aberta?
-8. Os **responsáveis** são notificados do afastamento? Por qual meio e em que prazo?
+1. **Prazo:** 5 **dias letivos** (segunda a sexta, sem feriados nacionais, Sexta-feira Santa, 2 de julho nem dias não letivos cadastrados em Anos letivos). Uma única prorrogação, por mais 5 dias letivos.
+2. **Quem decide:** Diretor PM (permissão `afastamentos.manage`, que só o Diretor PM e o administrador têm).
+3. **Em que faltas:** só de **natureza eliminatória**: vale o motivo sugerido na comunicação ou algum enquadramento vigente do processo.
+4. **Sem prejuízo pedagógico** ao aluno.
+5. **Não é absolvição nem sanção:** não perde pontos e as faltas do período não são computadas. O sistema não tem ligação entre afastamento e faltas ou pontuação, e a portaria declara isso.
+6. **Termina sozinho** ao fim do prazo (fechado ao abrir a ocorrência ou o painel, com auditoria). Pode-se acionar a prorrogação enquanto estiver em vigor.
+7. **Pode ser aplicado sem sindicância** (depende de publicação; o afastamento é urgente).
+8. **Responsáveis:** documento **impresso** (a portaria tem campo de ciência do responsável).
 
 ## C. Outras
 

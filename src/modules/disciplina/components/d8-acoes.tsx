@@ -157,11 +157,14 @@ export function SindicanciaAcoes({
 export function AfastamentoAcoes({
   ocorrenciaAlunoId,
   podeGerir,
+  podeDeterminar,
   afastamentoAtivoId,
   afastamentoAtivoStatus,
 }: {
   ocorrenciaAlunoId: string;
   podeGerir: boolean;
+  // Falta de natureza eliminatoria (motivo sugerido ou enquadramento).
+  podeDeterminar: boolean;
   afastamentoAtivoId: string | null;
   afastamentoAtivoStatus: string | null;
 }) {
@@ -186,6 +189,14 @@ export function AfastamentoAcoes({
     afastamentoAtivoStatus === "ATIVO" ||
     afastamentoAtivoStatus === "PRORROGADO";
 
+  if ((!afastamentoAtivoId || !ativo) && !podeDeterminar) {
+    return (
+      <p className="text-xs text-slate-500">
+        O afastamento cautelar só cabe em falta de natureza eliminatória.
+      </p>
+    );
+  }
+
   if (!afastamentoAtivoId || !ativo) {
     return (
       <details className="rounded-md border border-slate-200 bg-white p-3">
@@ -199,12 +210,12 @@ export function AfastamentoAcoes({
             value={ocorrenciaAlunoId}
           />
           <Campo label="Início" name="inicioEm" type="date" />
-          <Campo
-            label="Dias iniciais (1 a 5)"
-            name="diasIniciais"
-            placeholder="Ex.: 5"
-            type="number"
-          />
+          <p className="text-xs text-slate-500">
+            Dura 5 dias letivos (segunda a sexta, sem feriados nem dias não
+            letivos cadastrados), com uma única prorrogação. Termina sozinho.
+            Não gera falta nem perda de pontos. Imprima a portaria para a
+            ciência do responsável.
+          </p>
           <TextAreaField
             label="Justificativa"
             name="justificativa"
@@ -233,13 +244,17 @@ export function AfastamentoAcoes({
             value={afastamentoAtivoId}
           />
           <SubmitButton pendingLabel="Prorrogando..." variant="secondary">
-            Prorrogar (uma única vez, igual período)
+            Prorrogar (uma única vez, mais 5 dias letivos)
           </SubmitButton>
           <ActionFeedback state={proState} />
         </form>
       ) : null}
       <form action={encAction} className="space-y-2">
         <input name="afastamentoId" type="hidden" value={afastamentoAtivoId} />
+        <p className="text-xs text-slate-500">
+          O afastamento termina sozinho ao fim do prazo. Use abaixo só para
+          encerrar ou revogar antes.
+        </p>
         <Campo
           label="Motivo do encerramento"
           name="motivo"

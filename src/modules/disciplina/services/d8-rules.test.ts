@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  fimAfastamento,
   formatarNumeroConselho,
   formatarNumeroSindicancia,
   podeAvancarSindicancia,
@@ -10,14 +9,32 @@ import {
   podeEncerrarAfastamento,
   podeInstaurarConselho,
   podeInstaurarSindicancia,
+  permiteAfastamentoPorNatureza,
   podeProrrogarAfastamento,
 } from "./d8-rules";
 
 describe("d8-rules", () => {
-  it("fim do afastamento soma os dias", () => {
+  it("afastamento so em falta de natureza eliminatoria (motivo sugerido ou enquadramento vigente)", () => {
+    const vazio = { motivoSugeridoNatureza: null, enquadramentos: [] };
+    expect(permiteAfastamentoPorNatureza(vazio)).toBe(false);
     expect(
-      fimAfastamento(new Date("2026-03-10T00:00:00Z"), 5).getUTCDate(),
-    ).toBe(15);
+      permiteAfastamentoPorNatureza({ ...vazio, motivoSugeridoNatureza: "GRAVE" }),
+    ).toBe(false);
+    expect(
+      permiteAfastamentoPorNatureza({ ...vazio, motivoSugeridoNatureza: "ELIMINATORIA" }),
+    ).toBe(true);
+    expect(
+      permiteAfastamentoPorNatureza({
+        motivoSugeridoNatureza: "LEVE",
+        enquadramentos: [{ natureza: "ELIMINATORIA", revogadoEm: null }],
+      }),
+    ).toBe(true);
+    expect(
+      permiteAfastamentoPorNatureza({
+        motivoSugeridoNatureza: null,
+        enquadramentos: [{ natureza: "ELIMINATORIA", revogadoEm: new Date() }],
+      }),
+    ).toBe(false);
   });
 
   it("afastamento: prorroga so quando ATIVO; encerra ATIVO ou PRORROGADO", () => {

@@ -23,6 +23,8 @@ import {
 import { AnexosPanel } from "@/modules/disciplina/components/anexos-panel";
 import { ReconsideracaoAcoes } from "@/modules/disciplina/components/reconsideracao-acoes";
 import { SancaoAcoes } from "@/modules/disciplina/components/sancao-acoes";
+import { encerrarAfastamentosVencidos } from "@/modules/disciplina/services/afastamento-service";
+import { permiteAfastamentoPorNatureza } from "@/modules/disciplina/services/d8-rules";
 import { getOcorrencia } from "@/modules/disciplina/queries/get-ocorrencia";
 import { getResumoPontuacao } from "@/modules/disciplina/queries/get-resumo-pontuacao";
 import { listAnexosDaOcorrencia } from "@/modules/disciplina/queries/list-anexos";
@@ -99,6 +101,8 @@ export default async function OcorrenciaDetalhePage({
     PERMISSIONS.OCORRENCIAS_READ_SCHOOL,
   ]);
   const { id } = await params;
+  // O afastamento cautelar termina sozinho ao fim do prazo.
+  await encerrarAfastamentosVencidos(context.colegioId);
   const [ocorrencia, opcoesAnalise, colegio] = await Promise.all([
     getOcorrencia(id, context.colegioId),
     listOpcoesAnalise(),
@@ -863,7 +867,7 @@ export default async function OcorrenciaDetalhePage({
                         className="rounded-md border border-slate-100 bg-slate-50 p-3"
                       >
                         <p className="text-sm text-slate-800">
-                          {rotulo("statusAfastamento", a.status)} · {a.diasIniciais} dias · início{" "}
+                          {rotulo("statusAfastamento", a.status)} · {a.diasIniciais} dias letivos{a.status === "PRORROGADO" ? " + 5 (prorrogação)" : ""} · início{" "}
                           {formatarDataHora(a.inicioEm)} · fim{" "}
                           {formatarDataHora(a.fimProrrogado ?? a.fimPrevisto)}
                         </p>
@@ -888,6 +892,14 @@ export default async function OcorrenciaDetalhePage({
                     afastamentoAtivoId={afastamentoAtivo?.id ?? null}
                     afastamentoAtivoStatus={afastamentoAtivo?.status ?? null}
                     ocorrenciaAlunoId={processo.id}
+                    podeDeterminar={permiteAfastamentoPorNatureza({
+                      motivoSugeridoNatureza:
+                        ocorrencia.motivoSugerido?.natureza ?? null,
+                      enquadramentos: processo.enquadramentos.map((e) => ({
+                        natureza: e.natureza,
+                        revogadoEm: null,
+                      })),
+                    })}
                     podeGerir={permiteAfastamento}
                   />
                 </div>

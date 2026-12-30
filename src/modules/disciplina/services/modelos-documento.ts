@@ -234,7 +234,10 @@ export type DadosPortariaAfastamento = {
   matricula?: string | null;
   justificativa: string;
   inicioEm: string | Date;
+  // Fim do periodo inicial (5 dias letivos).
   fimPrevisto: string | Date;
+  // Fim da unica prorrogacao, se houve.
+  fimProrrogado?: string | Date | null;
   dias: number;
   determinadoPor: string;
 };
@@ -242,19 +245,33 @@ export type DadosPortariaAfastamento = {
 export function modeloPortariaAfastamento(
   d: DadosPortariaAfastamento,
 ): DocumentoSpec {
+  const prorrogado = d.fimProrrogado ?? null;
   return {
     ...base(d.unidade, TITULO_DOCUMENTO.PORTARIA_AFASTAMENTO),
     campos: [
       { rotulo: "Aluno", valor: `${d.aluno}${d.matricula ? ` (mat. ${d.matricula})` : ""}` },
       { rotulo: "Período", valor: `${dataBR(d.inicioEm)} a ${dataBR(d.fimPrevisto)}` },
       { rotulo: "Dias letivos", valor: String(d.dias) },
+      ...(prorrogado
+        ? [
+            {
+              rotulo: "Prorrogação",
+              valor: `mais ${d.dias} dias letivos, até ${dataBR(prorrogado)}`,
+            },
+          ]
+        : []),
     ],
     paragrafos: [
-      "O Diretor do Colégio, no uso de suas atribuições e com fundamento no Regimento Escolar, RESOLVE determinar o AFASTAMENTO CAUTELAR do aluno acima identificado, pelo período indicado, prorrogável uma única vez por igual período.",
+      `O Diretor do Colégio, no uso de suas atribuições e com fundamento no Regimento Escolar, RESOLVE determinar o AFASTAMENTO CAUTELAR do aluno acima identificado, pelo período de ${d.dias} (cinco) dias letivos indicado, prorrogável uma única vez por igual período. O afastamento cessa ao término do prazo.`,
       `JUSTIFICATIVA: ${d.justificativa}`,
-      "O afastamento cautelar NÃO constitui sanção disciplinar. Durante o afastamento fica assegurado ao aluno o acesso às atividades pedagógicas e o direito ao contraditório e à ampla defesa.",
+      "O afastamento cautelar é medida de urgência e NÃO constitui sanção disciplinar: não há absolvição nem condenação, não haverá perda de pontuação e as faltas do período não serão computadas.",
+      "Não deve haver prejuízo pedagógico ao aluno, que terá assegurado o acesso às atividades, provas e trabalhos do período, além do contraditório e da ampla defesa.",
+      "Esta portaria é entregue impressa ao responsável, que dela toma ciência abaixo.",
     ],
-    assinaturas: [{ nome: d.determinadoPor, cargo: "Diretor - PMBA" }],
+    assinaturas: [
+      { nome: d.determinadoPor, cargo: "Diretor - PMBA" },
+      { nome: "Responsável pelo aluno (nome legível e data)", cargo: "Ciência" },
+    ],
   };
 }
 

@@ -49,6 +49,23 @@ describe("modelos-documento", () => {
       determinadoPor: "Cel. Diretor",
     });
     expect(spec.paragrafos.join(" ")).toContain("NÃO constitui sanção");
+    expect(spec.paragrafos.join(" ")).toContain("não haverá perda de pontuação");
+    expect(spec.paragrafos.join(" ")).toContain("faltas do período não serão computadas");
+    expect(spec.assinaturas.map((a) => a.cargo)).toContain("Ciência");
+  });
+
+  it("portaria mostra a prorrogacao quando houve", () => {
+    const spec = modeloPortariaAfastamento({
+      unidade: UNIDADE,
+      aluno: "Aluno Um",
+      justificativa: "Risco a ordem.",
+      inicioEm: "2026-03-10",
+      fimPrevisto: "2026-03-16",
+      fimProrrogado: "2026-03-23",
+      dias: 5,
+      determinadoPor: "Cel. Diretor",
+    });
+    expect(spec.campos.map((c) => c.rotulo)).toContain("Prorrogação");
   });
 
   it("termo de ciencia distingue ocorrencia de decisao", () => {
